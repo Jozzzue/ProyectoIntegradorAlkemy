@@ -1,0 +1,333 @@
+openapi: 3.1.0
+info:
+  title: API Feria Andina
+  version: 1.0.0
+  description: Contrato de autenticación y productos para el cliente web.
+paths:
+  /login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: Las credenciales inválidas se responden sin indicar si falló el correo o la contraseña.
+      operationId: iniciarSesion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/CredencialesInvalidas'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /productos:
+    post:
+      tags:
+        - Productos
+      summary: Crear un producto
+      description: Disponible solo para el rol cooperativa. La cooperativa se obtiene del token y no del cuerpo.
+      operationId: crearProducto
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearProducto'
+      responses:
+        '201':
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/AccesoProhibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    get:
+      tags:
+        - Productos
+      summary: Listar productos de una cooperativa
+      description: Requiere una sesión válida de cualquier rol.
+      operationId: listarProductos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: Identificador de la cooperativa.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página, con 20 productos por página.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Productos de la página solicitada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaProductos'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /productos/{id}:
+    patch:
+      tags:
+        - Productos
+      summary: Actualizar un producto
+      description: >-
+        Disponible solo para el rol cooperativa. El cuerpo debe incluir al menos uno de sus campos.
+        Si el producto pertenece a otra cooperativa, no existe o está dado de baja, se devuelve el
+        mismo mensaje de error.
+      operationId: actualizarProducto
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del producto.
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarProducto'
+      responses:
+        '200':
+          description: Producto actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/AccesoProhibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    delete:
+      tags:
+        - Productos
+      summary: Dar de baja un producto
+      description: >-
+        Disponible solo para el rol cooperativa. La baja es lógica. Si el producto pertenece a otra
+        cooperativa, no existe o está dado de baja, se devuelve el mismo mensaje de error.
+      operationId: darDeBajaProducto
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del producto.
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Producto dado de baja.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/AccesoProhibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - rol
+        - cooperativaId
+      properties:
+        token:
+          type: string
+          description: Token de autenticación JWT.
+        rol:
+          type: string
+          enum:
+            - cooperativa
+            - comprador
+        cooperativaId:
+          type:
+            - integer
+            - 'null'
+          description: Identificador de la cooperativa o null cuando no aplica.
+    CrearProducto:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - precio
+        - stock
+      properties:
+        nombre:
+          $ref: '#/components/schemas/NombreProducto'
+        precio:
+          $ref: '#/components/schemas/PrecioProducto'
+        stock:
+          $ref: '#/components/schemas/StockProducto'
+    ActualizarProducto:
+      type: object
+      additionalProperties: false
+      description: Debe incluir al menos uno de nombre, precio o stock.
+      properties:
+        nombre:
+          $ref: '#/components/schemas/NombreProducto'
+        precio:
+          $ref: '#/components/schemas/PrecioProducto'
+        stock:
+          $ref: '#/components/schemas/StockProducto'
+      anyOf:
+        - required:
+            - nombre
+        - required:
+            - precio
+        - required:
+            - stock
+    Producto:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - nombre
+        - precio
+        - stock
+      properties:
+        id:
+          type: integer
+        nombre:
+          $ref: '#/components/schemas/NombreProducto'
+        precio:
+          $ref: '#/components/schemas/PrecioProducto'
+        stock:
+          $ref: '#/components/schemas/StockProducto'
+    ListaProductos:
+      type: object
+      additionalProperties: false
+      required:
+        - pagina
+        - porPagina
+        - productos
+      properties:
+        pagina:
+          type: integer
+          minimum: 1
+        porPagina:
+          type: integer
+          const: 20
+        productos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+    NombreProducto:
+      type: string
+      minLength: 1
+      maxLength: 150
+    PrecioProducto:
+      type: number
+      exclusiveMinimum: 0
+      multipleOf: 0.01
+      description: Debe enviarse como número JSON, que el servidor convierte; mayor que cero y con hasta dos decimales.
+    StockProducto:
+      type: integer
+      minimum: 0
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+  responses:
+    CredencialesInvalidas:
+      description: Credenciales inválidas, sin indicar cuál dato falló.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SolicitudInvalida:
+      description: Solicitud inválida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NoAutenticado:
+      description: Falta un token válido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AccesoProhibido:
+      description: El rol autenticado no tiene permiso para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ProductoNoEncontrado:
+      description: Producto no encontrado o no disponible para esta cooperativa.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ErrorInterno:
+      description: Error interno genérico.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
