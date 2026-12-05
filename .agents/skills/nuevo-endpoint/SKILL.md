@@ -10,7 +10,7 @@ Objetivo: Implementar el endpoint solicitado respetando la arquitectura en capas
 
 Contexto:
 - Reglas generales y convenciones del repositorio en `AGENTS.md`.
-- Contrato de la API en `docs/api-pedidos.md` (métodos, rutas, bodies, respuestas exitosas y códigos de error).
+- Contrato de la API en `docs/openapi.yaml` (métodos, rutas, bodies, respuestas exitosas y códigos de error).
 - Tipos compartidos en `api/src/types.ts` y estructura modular en `api/src/`.
 - Stack de pruebas: Vitest + Supertest.
 - Ejemplos few-shot del estilo de respuestas de error y tests del proyecto:
@@ -32,7 +32,7 @@ it('rechaza una cantidad negativa', async () => {
 ```
 
 Restricciones:
-- No inventes rutas, campos ni códigos HTTP fuera del contrato en `docs/api-pedidos.md`.
+- No inventes rutas, campos ni códigos HTTP fuera del contrato en `docs/openapi.yaml`.
 - No agregues dependencias externas nuevas.
 - Usá nombres de variables, funciones y archivos en español, y formato camelCase en los JSON (nunca `snake_case`).
 - Reutilizá los tipos existentes en `api/src/types.ts` en lugar de duplicar interfaces.
