@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { pool } from "../src/bd";
 
+process.env.JWT_SECRET = "test-jwt-secret-not-for-production-32-characters";
+
 const schema = readFileSync(resolve("sql", "schema.sql"), "utf8");
 
 beforeAll(async () => {
@@ -10,7 +12,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await pool.query("TRUNCATE TABLE productos, cooperativas RESTART IDENTITY CASCADE");
+  await pool.query("TRUNCATE TABLE productos, usuarios, cooperativas RESTART IDENTITY CASCADE");
 });
 
 afterAll(async () => {
