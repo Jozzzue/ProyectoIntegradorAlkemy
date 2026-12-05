@@ -6,6 +6,6 @@ describe("App", () => {
   it("renders the project name", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Feria Andina" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Feria Andina - test roto" })).toBeTruthy();
   });
 });
