@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Pool } from "pg";
+import { crearHashContraseña } from "../src/seguridad/contraseñas";
 
 function getLocalDatabaseUrl(): string {
   const connectionString = process.env.DATABASE_URL;
@@ -29,6 +30,29 @@ async function resetDatabase(): Promise<void> {
   try {
     const schema = readFileSync(resolve("sql", "schema.sql"), "utf8");
     await pool.query(schema);
+    const cooperativas = await pool.query<{ id: number }>("SELECT id FROM cooperativas ORDER BY id");
+
+    for (const cooperativa of cooperativas.rows) {
+      await pool.query(
+        `INSERT INTO usuarios (email, password_hash, rol, cooperativa_id)
+         VALUES ($1, $2, 'cooperativa', $3)`,
+        [
+          `cooperativa${cooperativa.id}@example.invalid`,
+          await crearHashContraseña(`NO-REAL-DEV-PASSWORD-COOPERATIVA-${cooperativa.id}`),
+          cooperativa.id,
+        ],
+      );
+    }
+
+    await pool.query(
+      `INSERT INTO usuarios (email, password_hash, rol, cooperativa_id)
+       VALUES ($1, $2, 'comprador', NULL)`,
+      [
+        "comprador@example.invalid",
+        await crearHashContraseña("NO-REAL-DEV-PASSWORD-COMPRADOR"),
+      ],
+    );
+
     console.log("Esquema y datos de ejemplo recreados.");
   } finally {
     await pool.end();
