@@ -7,12 +7,12 @@
 | leo2296 | Front, QA, Bitácora | No confirmado |
 | LeoSaracco | Profesor (seguimiento) | — |
 
-`LeoSaracco` conserva permiso `write`: GitHub no permite establecer permiso de lectura para colaboradores de este repositorio privado personal. El equipo acepta esta limitación; no es un acceso de solo lectura.
+El repositorio es público y `LeoSaracco` conserva permiso `write` por decisión confirmada del equipo. Aunque el código es legible públicamente, su colaboración mantiene capacidad de escritura; no es un acceso de solo lectura.
 
 Con dos personas, cada una revisa los PRs de la otra. El QA (`leo2296`) escribe los tests de integración y prueba el recorrido completo. La bitácora la escriben las dos.
 
 ## Backlog priorizado
-Los números corresponden a los issues del repositorio. Todos están en el proyecto Feria Andina, en estado Por hacer.
+Los números corresponden a los issues del repositorio. Al crear el backlog, los 14 issues quedaron en el proyecto Feria Andina, en estado Por hacer.
 
 | # | Historia (link al issue) | Estimación | Responsable | Sprint |
 |---|---|---|---|---|
@@ -40,9 +40,10 @@ Prioridad alta: todo menos RF5 (10 y 11) y la bitácora (14), que son prioridad 
 ## Acuerdos del equipo
 - Ramas: feature/<issue>-<nombre>
 - Commits en formato Conventional Commits, en español.
-- Todo PR apunta a master, enlaza su issue (Closes #N) y espera revisión de la otra persona.
+- Todo PR apunta a master, enlaza su issue y espera revisión de la otra persona. Usar Closes #N solo cuando el PR cumpla todos los criterios; para una entrega parcial, usar Refs #N.
 - Nadie mergea con el pipeline en rojo.
-- Tras el commit inicial de planificación, no se hace push directo a master; los merges requieren aprobación de leo2296.
+- Tras el commit inicial de planificación, no se hace push directo a master.
+- master requiere PR, una aprobación (también para administradores), checks api y web exitosos con la rama al día; no permite force-push ni borrado.
 - El contrato entre front y back es docs/openapi.yaml: si alguien lo cambia, lo hace en un PR que revisan las dos personas.
 - Qué cuenta como venta, y cuándo se descuenta el stock: decisiones del equipo, registradas en la bitácora.
 - Reunión de seguimiento: ⚠️ COMPLETAR
