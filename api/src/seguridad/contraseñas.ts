@@ -2,16 +2,14 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 const longitudSal = 16;
 const longitudHash = 64;
+const opcionesScrypt = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const salFicticia = Buffer.alloc(longitudSal);
 const hashFicticio = `scrypt$${salFicticia.toString("base64")}$${Buffer.alloc(longitudHash).toString("base64")}`;
 
 function derivarClave(contraseña: string, sal: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scrypt(contraseña, sal, longitudHash, (error, clave) => {
-      if (error) {
-        reject(error);
-        return;
-      }
+    scrypt(contraseña, sal, longitudHash, opcionesScrypt, (error, clave) => {
+      if (error) return reject(error);
 
       resolve(clave);
     });
