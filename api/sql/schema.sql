@@ -1,12 +1,25 @@
 BEGIN;
 
 DROP TABLE IF EXISTS productos;
+DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS cooperativas;
 
 CREATE TABLE cooperativas (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   nombre varchar(150) NOT NULL,
   activa boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE usuarios (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email varchar(254) NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  rol varchar(20) NOT NULL CHECK (rol IN ('cooperativa', 'comprador')),
+  cooperativa_id integer REFERENCES cooperativas (id),
+  CHECK (
+    (rol = 'cooperativa' AND cooperativa_id IS NOT NULL)
+    OR (rol = 'comprador' AND cooperativa_id IS NULL)
+  )
 );
 
 CREATE TABLE productos (
