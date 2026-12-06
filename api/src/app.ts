@@ -1,9 +1,11 @@
 import express, { type ErrorRequestHandler } from "express";
 import { iniciarSesion } from "./servicios/autenticacion";
+import rutasProductos from "./rutas/productos";
 
 const app = express();
 
 app.use(express.json());
+app.use("/productos", rutasProductos);
 
 interface CredencialesLogin {
   email: string;
