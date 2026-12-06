@@ -4,14 +4,16 @@ import request from "supertest";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { autenticar } from "../src/middlewares/autenticar";
 import { requerirRol } from "../src/middlewares/requerirRol";
-import { crearHashContraseña } from "../src/seguridad/contraseñas";
-import { pool } from "../src/bd";
 import app from "../src/app";
-
-const emailCooperativa = "cooperativa@test.invalid";
-const emailComprador = "comprador@test.invalid";
-const contraseñaCooperativa = "clave-falsa-de-pruebas-cooperativa";
-const contraseñaComprador = "clave-falsa-de-pruebas-comprador";
+import {
+  contraseñaComprador,
+  contraseñaCooperativa,
+  crearHashesUsuariosPrueba,
+  emailComprador,
+  emailCooperativa,
+  insertarUsuariosDePrueba,
+  type HashesUsuariosPrueba,
+} from "./helpers/auth";
 const secretoPruebas = process.env.JWT_SECRET;
 
 if (!secretoPruebas) {
@@ -28,41 +30,7 @@ appProtegida.get(
 
 let cooperativaId: number;
 let usuarioCooperativaId: number;
-let hashContraseñaCooperativa: string;
-let hashContraseñaComprador: string;
-
-async function insertarUsuariosDePrueba(): Promise<void> {
-  const cooperativa = await pool.query<{ id: number }>(
-    "INSERT INTO cooperativas (nombre) VALUES ($1) RETURNING id",
-    ["Cooperativa para pruebas de autenticación"],
-  );
-  const id = cooperativa.rows[0]?.id;
-
-  if (id === undefined) {
-    throw new Error("No se pudo crear la cooperativa de prueba.");
-  }
-
-  cooperativaId = id;
-  const usuarios = await pool.query<{ id: number }>(
-    `INSERT INTO usuarios (email, password_hash, rol, cooperativa_id)
-     VALUES ($1, $2, 'cooperativa', $3), ($4, $5, 'comprador', NULL)
-     RETURNING id`,
-    [
-      emailCooperativa,
-      hashContraseñaCooperativa,
-      cooperativaId,
-      emailComprador,
-      hashContraseñaComprador,
-    ],
-  );
-  const idUsuario = usuarios.rows[0]?.id;
-
-  if (idUsuario === undefined) {
-    throw new Error("No se pudo crear el usuario de prueba.");
-  }
-
-  usuarioCooperativaId = idUsuario;
-}
+let hashesUsuarios: HashesUsuariosPrueba;
 
 function firmarToken(
   claims: object,
@@ -123,12 +91,13 @@ const casosDeTokensInvalidos: Array<{ caso: string; crearToken: () => string }> 
 ];
 
 beforeAll(async () => {
-  hashContraseñaCooperativa = await crearHashContraseña(contraseñaCooperativa);
-  hashContraseñaComprador = await crearHashContraseña(contraseñaComprador);
+  hashesUsuarios = await crearHashesUsuariosPrueba();
 });
 
 beforeEach(async () => {
-  await insertarUsuariosDePrueba();
+  const usuarios = await insertarUsuariosDePrueba(hashesUsuarios);
+  cooperativaId = usuarios.cooperativaId;
+  usuarioCooperativaId = usuarios.usuarioCooperativaId;
 });
 
 describe("POST /login", () => {
