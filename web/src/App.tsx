@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom"
 import { solicitar } from "./api/cliente";
 import { Catalogo, GestionProductos } from "./catalogo";
 import { BandejaPedidos } from "./pedidos";
+import { PanelVentas } from "./ventas";
 import { cerrarSesion, guardarSesion, type Rol, type Sesion } from "./store/authSlice";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 
@@ -175,6 +176,14 @@ function PaginaRol({
           >
             Pedidos
           </NavLink>
+          <NavLink
+            className={({ isActive }) =>
+              isActive ? "enlace-cooperativa activo" : "enlace-cooperativa"
+            }
+            to="/ventas"
+          >
+            Ventas
+          </NavLink>
         </nav>
       )}
       <section className="contenido-inicial">
@@ -229,6 +238,16 @@ export function App() {
           </RutaProtegida>
         }
         path="/pedidos"
+      />
+      <Route
+        element={
+          <RutaProtegida rolRequerido="cooperativa">
+            <PaginaRol rol="cooperativa" titulo="Mis ventas">
+              <PanelVentas />
+            </PaginaRol>
+          </RutaProtegida>
+        }
+        path="/ventas"
       />
       <Route element={<DestinoSegunSesion />} path="*" />
     </Routes>

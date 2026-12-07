@@ -547,7 +547,7 @@ p {
 
 .navegacion-cooperativa {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 16px;
 }
@@ -575,6 +575,113 @@ p {
 
 .vista-pedidos {
   min-width: 0;
+}
+
+.vista-ventas {
+  min-width: 0;
+}
+
+.filtro-ventas {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.filtro-ventas label {
+  color: #32271f;
+  font-weight: 700;
+}
+
+.filtro-ventas select {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #81766a;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b261f;
+  font-size: 16px;
+}
+
+.resumen-ventas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 14px;
+  border: 2px solid #8b3f26;
+  border-radius: 12px;
+  background: #fffefa;
+  color: #32271f;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.resumen-ventas strong {
+  overflow-wrap: anywhere;
+}
+
+.lista-ventas {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-venta {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e8dfd1;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 5px 16px rgb(61 43 26 / 5%);
+}
+
+.tarjeta-venta h3 {
+  min-width: 0;
+  margin: 0;
+  color: #32271f;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.datos-venta {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.datos-venta div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e8dfd1;
+  line-height: 1.45;
+}
+
+.datos-venta dt {
+  color: #514638;
+  font-weight: 650;
+}
+
+.datos-venta dd {
+  min-width: 0;
+  margin: 0;
+  color: #32271f;
+  font-weight: 750;
+  overflow-wrap: anywhere;
 }
 
 .filtro-pedidos {

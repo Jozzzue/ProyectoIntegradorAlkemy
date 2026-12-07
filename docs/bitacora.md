@@ -127,3 +127,14 @@
 - **Por qué:** la API obtiene el alcance de la cooperativa desde el token y solo admite las transiciones recibido → preparado → entregado.
 - **Contrato:** se consume `GET /pedidos` con paginación y filtro opcional, y `PATCH /pedidos/{id}/estado` según `docs/openapi.yaml`.
 - **Cómo lo verificamos:** en `web/`, `npm test` pasó con 29 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.
+
+## 2026-12-07 — Panel de ventas de la cooperativa (#11)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** React 19, TypeScript estricto, Redux Toolkit, Vitest, Testing Library y GitHub CLI.
+- **Prompt resumido:** implementar el panel de ventas para cooperativas conforme a GET `/ventas`, con filtro mensual, resumen recaudado y diseño legible en celular, sin dependencias nuevas.
+- **Qué propuso la IA:** agregar un slice con thunk, una ruta exclusiva para cooperativas y tarjetas apiladas con estados de carga, error y vacío; probar datos, filtros, acceso por rol y viewport móvil.
+- **Decisión:** Aceptado, con tarjetas apiladas y total recaudado actualizado según el mes seleccionado.
+- **Por qué:** conserva la legibilidad a 360 px y permite consultar la recaudación mensual sin alterar el contrato existente.
+- **Contrato:** se consume GET `/ventas`, que devuelve filas agrupadas por mes y producto con unidades e importe en ARS.
+- **Cómo lo verificamos:** en `web/`, `npm test` pasó con 35 tests; `npm run lint` y `npm run build` también pasaron. No se agregaron dependencias.
