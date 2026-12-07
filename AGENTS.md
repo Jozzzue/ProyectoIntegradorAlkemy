@@ -14,6 +14,11 @@
 - Nombres del dominio en español: producto, pedido, cooperativa.
 - Commits con Conventional Commits (feat:, fix:, docs:, test:).
 
+## Revisión y merge de PRs
+- Todo PR apunta a `master` y enlaza su issue. Usar `Closes #N` solo cuando el PR cumpla todos sus criterios; para una entrega parcial, usar `Refs #N`.
+- Antes del merge, comprobar CI en verde, completar la autorrevisión con checklist y registrar la revisión asistida por IA en un comentario del PR. Clasificar cada observación como 🟢 correcto, 🟡 discutible o 🔴 incorrecto; el autor evalúa las observaciones y realiza el merge.
+- No hay revisión humana independiente: la revisión asistida por IA no equivale a una aprobación humana.
+
 ## Datos y estados del dominio
 - Todas las consultas SQL deben ser parametrizadas.
 - Cada cooperativa solo puede acceder a sus propios datos.
