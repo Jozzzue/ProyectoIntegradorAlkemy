@@ -117,6 +117,8 @@ paths:
           description: Identificador del producto.
           schema:
             type: integer
+            minimum: 1
+            maximum: 2147483647
       requestBody:
         required: true
         content:
@@ -157,9 +159,13 @@ paths:
           description: Identificador del producto.
           schema:
             type: integer
+            minimum: 1
+            maximum: 2147483647
       responses:
         '204':
           description: Producto dado de baja.
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
@@ -385,6 +391,8 @@ components:
       properties:
         id:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         nombre:
           $ref: '#/components/schemas/NombreProducto'
         precio:
@@ -572,14 +580,17 @@ components:
       type: string
       minLength: 1
       maxLength: 150
+      description: Texto sin espacios en blanco al principio ni al final.
     PrecioProducto:
       type: number
       exclusiveMinimum: 0
+      maximum: 99999999.99
       multipleOf: 0.01
-      description: Debe enviarse como número JSON, que el servidor convierte; mayor que cero y con hasta dos decimales.
+      description: Debe enviarse como número JSON, mayor que cero, con hasta dos decimales y máximo 99999999.99.
     StockProducto:
       type: integer
       minimum: 0
+      maximum: 2147483647
     ErrorResponse:
       type: object
       additionalProperties: false
