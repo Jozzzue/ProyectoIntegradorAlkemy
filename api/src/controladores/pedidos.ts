@@ -1,15 +1,22 @@
 import type { RequestHandler } from "express";
 import {
+  cambiarEstadoPedido as cambiarEstadoPedidoServicio,
   crearPedido as crearPedidoServicio,
   ErrorPedido,
+  listarPedidos as listarPedidosServicio,
+  type EstadoPedido,
   type DatosPedido,
+  type FiltrosPedidos,
   type ItemPedidoNuevo,
 } from "../servicios/pedidos";
 
 const camposPedido = new Set(["cooperativaId", "items"]);
 const camposItemPedido = new Set(["productoId", "cantidad"]);
+const camposEstadoPedido = new Set(["estado"]);
+const camposConsultaPedidos = new Set(["pagina", "estado"]);
 const errorSolicitudInvalida = { error: "Solicitud inválida" };
 const maximoEntero = 2147483647;
+const pedidosPorPagina = 20;
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
@@ -66,6 +73,65 @@ function validarDatosPedido(cuerpo: unknown): DatosPedido | null {
   return { cooperativaId: cuerpo.cooperativaId, items };
 }
 
+function validarCambioEstado(cuerpo: unknown): "preparado" | "entregado" | null {
+  if (
+    !esObjeto(cuerpo) ||
+    Object.keys(cuerpo).length !== camposEstadoPedido.size ||
+    !Object.keys(cuerpo).every((campo) => camposEstadoPedido.has(campo)) ||
+    (cuerpo.estado !== "preparado" && cuerpo.estado !== "entregado")
+  ) {
+    return null;
+  }
+  return cuerpo.estado;
+}
+
+function validarIdPedido(valor: unknown): number | null {
+  if (typeof valor !== "string" || !/^[1-9]\d*$/.test(valor)) {
+    return null;
+  }
+  const id = Number(valor);
+  return Number.isInteger(id) && id <= maximoEntero ? id : null;
+}
+
+function validarFiltrosPedidos(consulta: unknown): FiltrosPedidos | null {
+  if (
+    !esObjeto(consulta) ||
+    !Object.keys(consulta).every((parametro) => camposConsultaPedidos.has(parametro))
+  ) {
+    return null;
+  }
+
+  let pagina = 1;
+  if (consulta.pagina !== undefined) {
+    if (typeof consulta.pagina !== "string" || !/^\d+$/.test(consulta.pagina)) {
+      return null;
+    }
+    pagina = Number(consulta.pagina);
+    if (
+      !Number.isSafeInteger(pagina) ||
+      pagina < 1 ||
+      !Number.isSafeInteger((pagina - 1) * pedidosPorPagina)
+    ) {
+      return null;
+    }
+  }
+
+  if (consulta.estado === undefined) {
+    return { pagina };
+  }
+  if (
+    typeof consulta.estado !== "string" ||
+    (consulta.estado !== "recibido" &&
+      consulta.estado !== "preparado" &&
+      consulta.estado !== "entregado")
+  ) {
+    return null;
+  }
+
+  const estado: EstadoPedido = consulta.estado;
+  return { pagina, estado };
+}
+
 /**
  * Valida la forma del pedido y devuelve el resultado del servicio transaccional.
  */
@@ -92,4 +158,60 @@ export const crearPedido: RequestHandler = async (request, response) => {
     }
     throw error;
   }
+};
+
+/**
+ * Valida el identificador y el nuevo estado antes de ejecutar el cambio transaccional.
+ */
+export const cambiarEstadoPedido: RequestHandler = async (request, response) => {
+  const pedidoId = validarIdPedido(request.params.id);
+  const nuevoEstado = validarCambioEstado(request.body);
+  if (pedidoId === null || nuevoEstado === null) {
+    response.status(400).json(errorSolicitudInvalida);
+    return;
+  }
+
+  if (!request.usuario) {
+    response.status(401).json({ error: "No autenticado" });
+    return;
+  }
+  const cooperativaId = request.usuario.cooperativaId;
+  if (cooperativaId === null) {
+    response.status(403).json({ error: "Acceso prohibido" });
+    return;
+  }
+
+  try {
+    const pedido = await cambiarEstadoPedidoServicio(
+      pedidoId,
+      cooperativaId,
+      nuevoEstado,
+    );
+    response.status(200).json(pedido);
+  } catch (error) {
+    if (error instanceof ErrorPedido) {
+      response.status(error.status).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Valida la paginación y el filtro, y devuelve los pedidos visibles para la sesión.
+ */
+export const listarPedidos: RequestHandler = async (request, response) => {
+  const filtros = validarFiltrosPedidos(request.query);
+  if (!filtros) {
+    response.status(400).json(errorSolicitudInvalida);
+    return;
+  }
+
+  if (!request.usuario) {
+    response.status(401).json({ error: "No autenticado" });
+    return;
+  }
+
+  const pedidos = await listarPedidosServicio(request.usuario, filtros);
+  response.status(200).json(pedidos);
 };

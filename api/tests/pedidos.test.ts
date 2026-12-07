@@ -31,6 +31,13 @@ interface DatosPedidoPrueba {
   creado_en: Date;
 }
 
+interface EstadoGuardadoPrueba {
+  estado: string;
+  cantidad_historial: string;
+}
+
+type EstadoPedidoPrueba = "recibido" | "preparado" | "entregado";
+
 let hashesUsuarios: HashesUsuariosPrueba;
 let cooperativaId: number;
 let compradorId: number;
@@ -90,6 +97,107 @@ async function obtenerStock(productoId: number): Promise<number> {
     throw new Error("No se pudo consultar el stock del producto de prueba.");
   }
   return stock;
+}
+
+async function insertarPedidoPrueba(
+  idComprador: number,
+  idCooperativa: number,
+  productoId: number,
+  estado: EstadoPedidoPrueba = "recibido",
+): Promise<number> {
+  const resultado = await pool.query<{ id: number }>(
+    `INSERT INTO pedidos (comprador_id, cooperativa_id, estado, total)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [idComprador, idCooperativa, estado, "19.99"],
+  );
+  const pedidoId = resultado.rows[0]?.id;
+  if (pedidoId === undefined) {
+    throw new Error("No se pudo crear el pedido de prueba.");
+  }
+
+  await pool.query(
+    `INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
+     VALUES ($1, $2, 1, $3)`,
+    [pedidoId, productoId, "19.99"],
+  );
+  const historial =
+    estado === "recibido"
+      ? ["recibido"]
+      : estado === "preparado"
+        ? ["recibido", "preparado"]
+        : ["recibido", "preparado", "entregado"];
+  for (const estadoHistorial of historial) {
+    await pool.query("INSERT INTO pedido_historial (pedido_id, estado) VALUES ($1, $2)", [
+      pedidoId,
+      estadoHistorial,
+    ]);
+  }
+  return pedidoId;
+}
+
+async function insertarUsuarioCooperativaPrueba(idCooperativa: number): Promise<string> {
+  const email = `cooperativa-${idCooperativa}@test.invalid`;
+  await pool.query(
+    `INSERT INTO usuarios (email, password_hash, rol, cooperativa_id)
+     VALUES ($1, $2, 'cooperativa', $3)`,
+    [email, hashesUsuarios.cooperativa, idCooperativa],
+  );
+  return obtenerTokenDePrueba(app, email, contraseñaCooperativa);
+}
+
+async function insertarCompradorPrueba(): Promise<number> {
+  const resultado = await pool.query<{ id: number }>(
+    `INSERT INTO usuarios (email, password_hash, rol, cooperativa_id)
+     VALUES ($1, $2, 'comprador', NULL)
+     RETURNING id`,
+    [`comprador-alternativo-${compradorId}@test.invalid`, hashesUsuarios.comprador],
+  );
+  const id = resultado.rows[0]?.id;
+  if (id === undefined) {
+    throw new Error("No se pudo crear el comprador alternativo de prueba.");
+  }
+  return id;
+}
+
+async function enviarCambioEstado(
+  id: string | number,
+  cuerpo: unknown,
+  token: string | null = tokenCooperativa,
+): Promise<request.Response> {
+  const solicitud = request(app)
+    .patch(`/pedidos/${id}/estado`)
+    .set("Content-Type", "application/json");
+  if (token) {
+    solicitud.set("Authorization", `Bearer ${token}`);
+  }
+  return solicitud.send(JSON.stringify(cuerpo));
+}
+
+async function enviarListado(
+  token: string | null = tokenCooperativa,
+  consulta: Record<string, string> = {},
+): Promise<request.Response> {
+  const solicitud = request(app).get("/pedidos").query(consulta);
+  if (token) {
+    solicitud.set("Authorization", `Bearer ${token}`);
+  }
+  return solicitud;
+}
+
+async function obtenerEstadoGuardado(pedidoId: number): Promise<EstadoGuardadoPrueba> {
+  const resultado = await pool.query<EstadoGuardadoPrueba>(
+    `SELECT estado,
+            (SELECT count(*) FROM pedido_historial WHERE pedido_id = $1) AS cantidad_historial
+     FROM pedidos
+     WHERE id = $1`,
+    [pedidoId],
+  );
+  const pedido = resultado.rows[0];
+  if (!pedido) {
+    throw new Error("No se pudo consultar el pedido de prueba.");
+  }
+  return pedido;
 }
 
 beforeAll(async () => {
@@ -401,5 +509,230 @@ describe("POST /pedidos", () => {
     expect(await obtenerStock(productoId)).toBe(0);
     const pedidos = await pool.query<{ count: string }>("SELECT count(*) FROM pedidos");
     expect(pedidos.rows[0]?.count).toBe("1");
+  });
+});
+
+describe("PATCH /pedidos/:id/estado", () => {
+  it("avanza recibido a preparado y preparado a entregado registrando las fechas", async () => {
+    const productoId = await insertarProducto(cooperativaId, "Producto para estado", "19.99", 5);
+    const pedidoId = await insertarPedidoPrueba(compradorId, cooperativaId, productoId);
+
+    const preparado = await enviarCambioEstado(pedidoId, { estado: "preparado" });
+    expect(preparado.status).toBe(200);
+    expect(preparado.body).toMatchObject({
+      id: pedidoId,
+      cooperativaId,
+      estado: "preparado",
+      total: 19.99,
+      creadoEn: expect.any(String),
+      items: [{ productoId, nombre: "Producto para estado", cantidad: 1, precioUnitario: 19.99 }],
+      historial: [
+        { estado: "recibido", fecha: expect.any(String) },
+        { estado: "preparado", fecha: expect.any(String) },
+      ],
+    });
+    expect(new Date(preparado.body.historial[1].fecha).toISOString()).toBe(
+      preparado.body.historial[1].fecha,
+    );
+
+    const entregado = await enviarCambioEstado(pedidoId, { estado: "entregado" });
+    expect(entregado.status).toBe(200);
+    expect(entregado.body.estado).toBe("entregado");
+    expect(entregado.body.historial).toHaveLength(3);
+    expect(entregado.body.historial.map((entrada: { estado: string }) => entrada.estado)).toEqual([
+      "recibido",
+      "preparado",
+      "entregado",
+    ]);
+    expect(
+      entregado.body.historial.map((entrada: { fecha: string }) => new Date(entrada.fecha).toISOString()),
+    ).toEqual(entregado.body.historial.map((entrada: { fecha: string }) => entrada.fecha));
+  });
+
+  it.each([
+    ["recibido", "entregado"],
+    ["preparado", "preparado"],
+    ["entregado", "preparado"],
+    ["entregado", "entregado"],
+  ] as const)("rechaza la transición %s a %s sin alterar pedido ni historial", async (estado, nuevoEstado) => {
+    const productoId = await insertarProducto(cooperativaId, "Producto sin transición", "19.99", 5);
+    const pedidoId = await insertarPedidoPrueba(compradorId, cooperativaId, productoId, estado);
+    const antes = await obtenerEstadoGuardado(pedidoId);
+
+    const respuesta = await enviarCambioEstado(pedidoId, { estado: nuevoEstado });
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual({
+      error: "No se permite saltar o retroceder estados del pedido.",
+    });
+    expect(await obtenerEstadoGuardado(pedidoId)).toEqual(antes);
+  });
+
+  it("oculta pedidos de otra cooperativa con el mismo 404 que un ID inexistente", async () => {
+    const otraCooperativa = await insertarCooperativa("Otra cooperativa");
+    const tokenOtraCooperativa = await insertarUsuarioCooperativaPrueba(otraCooperativa);
+    const productoId = await insertarProducto(
+      otraCooperativa,
+      "Producto de otra cooperativa",
+      "19.99",
+      5,
+    );
+    const pedidoAjeno = await insertarPedidoPrueba(
+      compradorId,
+      otraCooperativa,
+      productoId,
+    );
+
+    const [ajeno, inexistente] = await Promise.all([
+      enviarCambioEstado(pedidoAjeno, { estado: "preparado" }),
+      enviarCambioEstado(2147483647, { estado: "preparado" }, tokenOtraCooperativa),
+    ]);
+    const propiaCooperativaRespuesta = await enviarCambioEstado(
+      pedidoAjeno,
+      { estado: "preparado" },
+      tokenOtraCooperativa,
+    );
+
+    expect(ajeno.status).toBe(404);
+    expect(ajeno.body).toEqual({ error: "Pedido no encontrado" });
+    expect(inexistente.status).toBe(404);
+    expect(inexistente.body).toEqual(ajeno.body);
+    expect(propiaCooperativaRespuesta.status).toBe(200);
+  });
+
+  it("responde 401 sin token y 403 para compradores", async () => {
+    const [sinToken, comprador] = await Promise.all([
+      enviarCambioEstado(1, { estado: "preparado" }, null),
+      enviarCambioEstado(1, { estado: "preparado" }, tokenComprador),
+    ]);
+
+    expect(sinToken.status).toBe(401);
+    expect(sinToken.body).toEqual({ error: "No autenticado" });
+    expect(comprador.status).toBe(403);
+    expect(comprador.body).toEqual({ error: "Acceso prohibido" });
+  });
+
+  it.each(["0", "-1", "1.5", "texto", "2147483648"])("rechaza el ID %s", async (id) => {
+    const respuesta = await enviarCambioEstado(id, { estado: "preparado" });
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual(errorSolicitudInvalida);
+  });
+
+  it.each([
+    ["sin estado", {}],
+    ["estado recibido", { estado: "recibido" }],
+    ["estado vacío", { estado: "" }],
+    ["campo desconocido", { estado: "preparado", extra: true }],
+    ["arreglo", []],
+    ["nulo", null],
+  ])("rechaza un body inválido (%s)", async (_caso, cuerpo) => {
+    const respuesta = await enviarCambioEstado(1, cuerpo);
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual(errorSolicitudInvalida);
+  });
+});
+
+describe("GET /pedidos", () => {
+  it("limita los resultados a los pedidos visibles por cooperativa y comprador", async () => {
+    const productoCooperativa = await insertarProducto(
+      cooperativaId,
+      "Producto propio",
+      "19.99",
+      5,
+    );
+    const otraCooperativa = await insertarCooperativa("Cooperativa ajena");
+    const productoAjeno = await insertarProducto(otraCooperativa, "Producto ajeno", "19.99", 5);
+    const compradorAlternativo = await insertarCompradorPrueba();
+    const pedidoPropio = await insertarPedidoPrueba(
+      compradorId,
+      cooperativaId,
+      productoCooperativa,
+    );
+    const pedidoOtraCooperativa = await insertarPedidoPrueba(
+      compradorId,
+      otraCooperativa,
+      productoAjeno,
+    );
+    const pedidoOtroComprador = await insertarPedidoPrueba(
+      compradorAlternativo,
+      cooperativaId,
+      productoCooperativa,
+    );
+
+    const [cooperativa, comprador] = await Promise.all([
+      enviarListado(tokenCooperativa),
+      enviarListado(tokenComprador),
+    ]);
+
+    expect(cooperativa.status).toBe(200);
+    expect(cooperativa.body.pedidos.map((pedido: { id: number }) => pedido.id)).toEqual([
+      pedidoPropio,
+      pedidoOtroComprador,
+    ]);
+    expect(comprador.status).toBe(200);
+    expect(comprador.body.pedidos.map((pedido: { id: number }) => pedido.id)).toEqual([
+      pedidoPropio,
+      pedidoOtraCooperativa,
+    ]);
+  });
+
+  it("filtra por estado y rechaza estados inválidos", async () => {
+    const productoId = await insertarProducto(cooperativaId, "Producto filtrable", "19.99", 5);
+    await insertarPedidoPrueba(compradorId, cooperativaId, productoId, "recibido");
+    const pedidoPreparado = await insertarPedidoPrueba(
+      compradorId,
+      cooperativaId,
+      productoId,
+      "preparado",
+    );
+
+    const respuesta = await enviarListado(tokenCooperativa, { estado: "preparado" });
+    const invalida = await enviarListado(tokenCooperativa, { estado: "en_camino" });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.pedidos.map((pedido: { id: number }) => pedido.id)).toEqual([
+      pedidoPreparado,
+    ]);
+    expect(invalida.status).toBe(400);
+    expect(invalida.body).toEqual(errorSolicitudInvalida);
+  });
+
+  it("devuelve 20 pedidos en la primera página y el restante en la segunda", async () => {
+    const productoId = await insertarProducto(cooperativaId, "Producto paginado", "19.99", 25);
+    const ids: number[] = [];
+    for (let indice = 0; indice < 21; indice += 1) {
+      ids.push(await insertarPedidoPrueba(compradorId, cooperativaId, productoId));
+    }
+
+    const [primera, segunda] = await Promise.all([
+      enviarListado(tokenCooperativa, { pagina: "1" }),
+      enviarListado(tokenCooperativa, { pagina: "2" }),
+    ]);
+
+    expect(primera.status).toBe(200);
+    expect(primera.body).toMatchObject({ pagina: 1, porPagina: 20 });
+    expect(primera.body.pedidos).toHaveLength(20);
+    expect(primera.body.pedidos.map((pedido: { id: number }) => pedido.id)).toEqual(ids.slice(0, 20));
+    expect(segunda.status).toBe(200);
+    expect(segunda.body).toMatchObject({ pagina: 2, porPagina: 20 });
+    expect(segunda.body.pedidos.map((pedido: { id: number }) => pedido.id)).toEqual(ids.slice(20));
+  });
+
+  it.each(["0", "-1", "texto"])("rechaza pagina=%s", async (pagina) => {
+    const respuesta = await enviarListado(tokenCooperativa, { pagina });
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual(errorSolicitudInvalida);
+  });
+
+  it("rechaza parámetros desconocidos y requiere autenticación", async () => {
+    const [parametroDesconocido, sinToken] = await Promise.all([
+      enviarListado(tokenCooperativa, { limite: "10" }),
+      enviarListado(null),
+    ]);
+
+    expect(parametroDesconocido.status).toBe(400);
+    expect(parametroDesconocido.body).toEqual(errorSolicitudInvalida);
+    expect(sinToken.status).toBe(401);
+    expect(sinToken.body).toEqual({ error: "No autenticado" });
   });
 });

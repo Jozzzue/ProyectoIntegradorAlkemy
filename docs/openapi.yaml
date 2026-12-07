@@ -216,7 +216,8 @@ paths:
       summary: Listar pedidos
       description: >-
         Agregado necesario para la bandeja de pedidos. El comprador ve solo sus pedidos y la
-        cooperativa solo los de su cooperativa, determinada por el token.
+        cooperativa solo los de su cooperativa, determinada por el token. Solo se aceptan los
+        parámetros pagina y estado.
       operationId: listarPedidos
       security:
         - bearerAuth: []
@@ -246,6 +247,8 @@ paths:
           $ref: '#/components/responses/SolicitudInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /pedidos/{id}/estado:
     patch:
       tags:
@@ -265,6 +268,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 2147483647
       requestBody:
         required: true
         content:
@@ -288,6 +292,8 @@ paths:
           $ref: '#/components/responses/PedidoNoEncontrado'
         '409':
           $ref: '#/components/responses/TransicionPedidoInvalida'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /ventas:
     get:
       tags:

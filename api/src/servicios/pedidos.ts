@@ -1,4 +1,7 @@
 import { pool } from "../bd";
+import type { UsuarioAutenticado } from "../types";
+
+export type EstadoPedido = "recibido" | "preparado" | "entregado";
 
 export interface ItemPedidoNuevo {
   productoId: number;
@@ -15,14 +18,35 @@ export interface ItemPedidoCreado extends ItemPedidoNuevo {
   precioUnitario: number;
 }
 
-export interface PedidoCreado {
+export interface HistorialPedido {
+  estado: EstadoPedido;
+  fecha: string;
+}
+
+export interface Pedido {
   id: number;
   cooperativaId: number;
-  estado: "recibido";
+  estado: EstadoPedido;
   total: number;
   creadoEn: string;
   items: ItemPedidoCreado[];
+  historial: HistorialPedido[];
+}
+
+export interface PedidoCreado extends Pedido {
+  estado: "recibido";
   historial: { estado: "recibido"; fecha: string }[];
+}
+
+export interface FiltrosPedidos {
+  pagina: number;
+  estado?: EstadoPedido;
+}
+
+export interface ListaPedidos {
+  pagina: number;
+  porPagina: 20;
+  pedidos: Pedido[];
 }
 
 export class ErrorPedido extends Error {
@@ -50,7 +74,26 @@ interface FilaPedido {
   creado_en: Date | string;
 }
 
+interface FilaPedidoListado extends FilaPedido {
+  estado: EstadoPedido;
+  total: string;
+}
+
+interface FilaItemPedido {
+  pedido_id: number;
+  producto_id: number;
+  nombre: string;
+  cantidad: number;
+  precio_unitario: string;
+}
+
 interface FilaHistorial {
+  pedido_id: number;
+  estado: EstadoPedido;
+  fecha: Date | string;
+}
+
+interface FilaFecha {
   fecha: Date | string;
 }
 
@@ -59,6 +102,9 @@ const errorProductoNoEncontrado = "Producto no encontrado o dado de baja.";
 const errorProductoDeOtraCooperativa =
   "Todos los productos deben pertenecer a la cooperativa indicada.";
 const errorStockInsuficiente = "La cantidad solicitada supera el stock disponible.";
+const errorPedidoNoEncontrado = "Pedido no encontrado";
+const errorTransicionPedidoInvalida =
+  "No se permite saltar o retroceder estados del pedido.";
 
 function convertirPrecioACentavos(precio: string): bigint {
   const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(precio);
@@ -83,6 +129,72 @@ function formatearCentavos(centavos: bigint): string {
   const unidades = centavos / 100n;
   const resto = (centavos % 100n).toString().padStart(2, "0");
   return `${unidades}.${resto}`;
+}
+
+function construirPedidos(
+  filas: FilaPedidoListado[],
+  filasItems: FilaItemPedido[],
+  filasHistorial: FilaHistorial[],
+): Pedido[] {
+  const itemsPorPedido = new Map<number, ItemPedidoCreado[]>();
+  const historialPorPedido = new Map<number, HistorialPedido[]>();
+
+  for (const fila of filasItems) {
+    const items = itemsPorPedido.get(fila.pedido_id) ?? [];
+    items.push({
+      productoId: fila.producto_id,
+      nombre: fila.nombre,
+      cantidad: fila.cantidad,
+      precioUnitario: convertirCentavosANumero(convertirPrecioACentavos(fila.precio_unitario)),
+    });
+    itemsPorPedido.set(fila.pedido_id, items);
+  }
+
+  for (const fila of filasHistorial) {
+    const historial = historialPorPedido.get(fila.pedido_id) ?? [];
+    historial.push({ estado: fila.estado, fecha: convertirFechaAISO(fila.fecha) });
+    historialPorPedido.set(fila.pedido_id, historial);
+  }
+
+  return filas.map((fila) => ({
+    id: fila.id,
+    cooperativaId: fila.cooperativa_id,
+    estado: fila.estado,
+    total: convertirCentavosANumero(convertirPrecioACentavos(fila.total)),
+    creadoEn: convertirFechaAISO(fila.creado_en),
+    items: itemsPorPedido.get(fila.id) ?? [],
+    historial: historialPorPedido.get(fila.id) ?? [],
+  }));
+}
+
+async function consultarDetallesPedidos(
+  consulta: Pick<import("pg").PoolClient, "query">,
+  filas: FilaPedidoListado[],
+): Promise<Pedido[]> {
+  if (filas.length === 0) {
+    return [];
+  }
+
+  const ids = filas.map((fila) => fila.id);
+  const [resultadoItems, resultadoHistorial] = await Promise.all([
+    consulta.query<FilaItemPedido>(
+      `SELECT pi.pedido_id, pi.producto_id, p.nombre, pi.cantidad, pi.precio_unitario
+       FROM pedido_items pi
+       JOIN productos p ON p.id = pi.producto_id
+       WHERE pi.pedido_id = ANY($1::integer[])
+       ORDER BY pi.pedido_id, pi.id`,
+      [ids],
+    ),
+    consulta.query<FilaHistorial>(
+      `SELECT pedido_id, estado, fecha
+       FROM pedido_historial
+       WHERE pedido_id = ANY($1::integer[])
+       ORDER BY pedido_id, fecha, id`,
+      [ids],
+    ),
+  ]);
+
+  return construirPedidos(filas, resultadoItems.rows, resultadoHistorial.rows);
 }
 
 /**
@@ -186,7 +298,7 @@ export async function crearPedido(
       });
     }
 
-    const historialInsertado = await cliente.query<FilaHistorial>(
+    const historialInsertado = await cliente.query<FilaFecha>(
       `INSERT INTO pedido_historial (pedido_id, estado)
        VALUES ($1, 'recibido')
        RETURNING fecha`,
@@ -217,4 +329,100 @@ export async function crearPedido(
   } finally {
     cliente.release();
   }
+}
+
+/**
+ * Cambia el estado de un pedido de la cooperativa y registra el historial en una transacción.
+ */
+export async function cambiarEstadoPedido(
+  pedidoId: number,
+  cooperativaId: number,
+  nuevoEstado: "preparado" | "entregado",
+): Promise<Pedido> {
+  const cliente = await pool.connect();
+  let transaccionIniciada = false;
+
+  try {
+    await cliente.query("BEGIN");
+    transaccionIniciada = true;
+
+    const resultadoPedido = await cliente.query<FilaPedidoListado>(
+      `SELECT id, cooperativa_id, estado, total, creado_en
+       FROM pedidos
+       WHERE id = $1 AND cooperativa_id = $2
+       FOR UPDATE`,
+      [pedidoId, cooperativaId],
+    );
+    const pedido = resultadoPedido.rows[0];
+    if (!pedido) {
+      throw new ErrorPedido(404, errorPedidoNoEncontrado);
+    }
+
+    if (
+      (pedido.estado !== "recibido" || nuevoEstado !== "preparado") &&
+      (pedido.estado !== "preparado" || nuevoEstado !== "entregado")
+    ) {
+      throw new ErrorPedido(409, errorTransicionPedidoInvalida);
+    }
+
+    await cliente.query("UPDATE pedidos SET estado = $2 WHERE id = $1", [pedidoId, nuevoEstado]);
+    await cliente.query(
+      "INSERT INTO pedido_historial (pedido_id, estado) VALUES ($1, $2)",
+      [pedidoId, nuevoEstado],
+    );
+
+    const pedidoActualizado: FilaPedidoListado = { ...pedido, estado: nuevoEstado };
+    const pedidos = await consultarDetallesPedidos(cliente, [pedidoActualizado]);
+    const pedidoRespuesta = pedidos[0];
+    if (!pedidoRespuesta) {
+      throw new Error("No se pudo recuperar el pedido actualizado.");
+    }
+
+    await cliente.query("COMMIT");
+    transaccionIniciada = false;
+    return pedidoRespuesta;
+  } catch (error) {
+    if (transaccionIniciada) {
+      await cliente.query("ROLLBACK");
+    }
+    throw error;
+  } finally {
+    cliente.release();
+  }
+}
+
+/**
+ * Lista pedidos visibles para el usuario autenticado, con filtros y paginación.
+ */
+export async function listarPedidos(
+  usuario: UsuarioAutenticado,
+  filtros: FiltrosPedidos,
+): Promise<ListaPedidos> {
+  const columnaPropietario = usuario.rol === "cooperativa" ? "cooperativa_id" : "comprador_id";
+  const idPropietario = usuario.rol === "cooperativa" ? usuario.cooperativaId : usuario.id;
+  if (idPropietario === null) {
+    throw new Error("La sesión de cooperativa no tiene un identificador asociado.");
+  }
+
+  const valores: (number | EstadoPedido)[] = [idPropietario];
+  let condicionEstado = "";
+  if (filtros.estado !== undefined) {
+    valores.push(filtros.estado);
+    condicionEstado = " AND estado = $2";
+  }
+
+  const limiteParametro = valores.length + 1;
+  const desplazamientoParametro = valores.length + 2;
+  valores.push(20, (filtros.pagina - 1) * 20);
+  const resultadoPedidos = await pool.query<FilaPedidoListado>(
+    `SELECT id, cooperativa_id, estado, total, creado_en
+     FROM pedidos
+     WHERE ${columnaPropietario} = $1${condicionEstado}
+     ORDER BY id
+     LIMIT $${limiteParametro} OFFSET $${desplazamientoParametro}`,
+    valores,
+  );
+  const pedidos = await consultarDetallesPedidos(pool, resultadoPedidos.rows);
+
+  return { pagina: filtros.pagina, porPagina: 20, pedidos };
 }
