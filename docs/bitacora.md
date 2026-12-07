@@ -116,3 +116,14 @@
 - **Por qué:** evita mezclar cooperativas, no permite superar el stock visible y deja al comprador ajustar el carrito cuando la API rechaza una cantidad.
 - **Contrato:** se envía `cooperativaId` con `{ productoId, cantidad }[]`; la confirmación usa el `id` devuelto por `POST /pedidos`.
 - **Cómo lo verificamos:** `web/`: `npm test` pasó con 21 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.
+
+## 2026-12-07 — Bandeja de pedidos de la cooperativa (#9)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** React 19, TypeScript estricto, Redux Toolkit, Vitest, Testing Library y GitHub CLI.
+- **Prompt resumido:** implementar la bandeja paginada y filtrable de la cooperativa, con acciones secuenciales de estado y uso mobile-first, sin agregar dependencias.
+- **Qué propuso la IA:** un slice con thunks para listar y cambiar el estado, rutas protegidas y navegación entre productos y pedidos; pruebas de permisos, transiciones, errores y ancho móvil.
+- **Decisión:** Aceptado, sin cambios de contrato ni dependencias.
+- **Por qué:** la API obtiene el alcance de la cooperativa desde el token y solo admite las transiciones recibido → preparado → entregado.
+- **Contrato:** se consume `GET /pedidos` con paginación y filtro opcional, y `PATCH /pedidos/{id}/estado` según `docs/openapi.yaml`.
+- **Cómo lo verificamos:** en `web/`, `npm test` pasó con 29 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.

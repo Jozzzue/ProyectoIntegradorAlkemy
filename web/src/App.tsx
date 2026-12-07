@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { solicitar } from "./api/cliente";
 import { Catalogo, GestionProductos } from "./catalogo";
+import { BandejaPedidos } from "./pedidos";
 import { cerrarSesion, guardarSesion, type Rol, type Sesion } from "./store/authSlice";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 
@@ -156,6 +157,26 @@ function PaginaRol({
           </button>
         </div>
       </header>
+      {rol === "cooperativa" && (
+        <nav aria-label="Navegación de cooperativa" className="navegacion-cooperativa">
+          <NavLink
+            className={({ isActive }) =>
+              isActive ? "enlace-cooperativa activo" : "enlace-cooperativa"
+            }
+            to="/productos"
+          >
+            Productos
+          </NavLink>
+          <NavLink
+            className={({ isActive }) =>
+              isActive ? "enlace-cooperativa activo" : "enlace-cooperativa"
+            }
+            to="/pedidos"
+          >
+            Pedidos
+          </NavLink>
+        </nav>
+      )}
       <section className="contenido-inicial">
         <h2>{titulo}</h2>
         {children}
@@ -198,6 +219,16 @@ export function App() {
           </RutaProtegida>
         }
         path="/productos"
+      />
+      <Route
+        element={
+          <RutaProtegida rolRequerido="cooperativa">
+            <PaginaRol rol="cooperativa" titulo="Mis pedidos">
+              <BandejaPedidos />
+            </PaginaRol>
+          </RutaProtegida>
+        }
+        path="/pedidos"
       />
       <Route element={<DestinoSegunSesion />} path="*" />
     </Routes>
