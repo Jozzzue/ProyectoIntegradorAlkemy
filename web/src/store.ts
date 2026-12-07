@@ -2,6 +2,7 @@ import { configureStore, createListenerMiddleware } from "@reduxjs/toolkit";
 import { cerrarSesion, guardarSesion, reducerAuth } from "./store/authSlice";
 import { reducerCarrito } from "./store/carritoSlice";
 import { reducerCatalogo } from "./store/catalogoSlice";
+import { reducerPedidos } from "./store/pedidosSlice";
 
 function crearStore() {
   const listenerMiddleware = createListenerMiddleware();
@@ -10,6 +11,7 @@ function crearStore() {
       auth: reducerAuth,
       carrito: reducerCarrito,
       catalogo: reducerCatalogo,
+      pedidos: reducerPedidos,
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().prepend(listenerMiddleware.middleware),
