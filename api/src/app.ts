@@ -6,6 +6,26 @@ import rutasVentas from "./rutas/ventas";
 
 const app = express();
 
+app.use((request, response, next) => {
+  if (request.get("Origin") === "http://localhost:5173") {
+    response.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+  }
+  response.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization",
+  );
+  response.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PATCH, DELETE, OPTIONS",
+  );
+
+  if (request.method === "OPTIONS") {
+    response.sendStatus(204);
+    return;
+  }
+
+  next();
+});
 app.use(express.json());
 app.use("/productos", rutasProductos);
 app.use("/pedidos", rutasPedidos);
