@@ -132,16 +132,6 @@ export async function crearPedido(
       throw new ErrorPedido(400, errorProductoDeOtraCooperativa);
     }
 
-    for (const producto of productos.rows) {
-      const cantidad = cantidadesPorProducto.get(producto.id);
-      if (cantidad === undefined) {
-        throw new Error("No se pudo asociar la cantidad solicitada al producto.");
-      }
-      if (cantidad > producto.stock) {
-        throw new ErrorPedido(409, errorStockInsuficiente);
-      }
-    }
-
     const totalCentavos = productos.rows.reduce((total, producto) => {
       const cantidad = cantidadesPorProducto.get(producto.id);
       if (cantidad === undefined) {
@@ -165,6 +155,9 @@ export async function crearPedido(
       const cantidad = cantidadesPorProducto.get(productoId);
       if (!producto || cantidad === undefined) {
         throw new Error("No se pudo recuperar un producto bloqueado.");
+      }
+      if (cantidad > producto.stock) {
+        throw new ErrorPedido(409, errorStockInsuficiente);
       }
 
       await cliente.query("UPDATE productos SET stock = stock - $2 WHERE id = $1", [
