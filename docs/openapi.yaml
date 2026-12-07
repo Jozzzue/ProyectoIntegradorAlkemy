@@ -301,8 +301,10 @@ paths:
       summary: Listar ventas por producto y mes
       description: >-
         Disponible solo para el rol cooperativa; devuelve las ventas de la cooperativa del token.
-        Propuesta pendiente de confirmación: una venta es un pedido entregado y el mes se calcula
-        con la fecha de entrega en la zona horaria America/Argentina/Jujuy.
+        Definición confirmada: solo cuentan los pedidos en estado entregado y el mes se calcula con
+        la fecha del historial en que el pedido pasó a entregado, en la zona horaria
+        America/Argentina/Jujuy. Las unidades y el importe se agrupan por producto y mes; el importe
+        usa el precio unitario histórico del item. No se admiten parámetros de consulta.
       operationId: listarVentas
       security:
         - bearerAuth: []
@@ -313,10 +315,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListaVentas'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/AccesoProhibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
   securitySchemes:
     bearerAuth:

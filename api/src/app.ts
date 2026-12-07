@@ -2,12 +2,14 @@ import express, { type ErrorRequestHandler } from "express";
 import { iniciarSesion } from "./servicios/autenticacion";
 import rutasPedidos from "./rutas/pedidos";
 import rutasProductos from "./rutas/productos";
+import rutasVentas from "./rutas/ventas";
 
 const app = express();
 
 app.use(express.json());
 app.use("/productos", rutasProductos);
 app.use("/pedidos", rutasPedidos);
+app.use("/ventas", rutasVentas);
 
 interface CredencialesLogin {
   email: string;
