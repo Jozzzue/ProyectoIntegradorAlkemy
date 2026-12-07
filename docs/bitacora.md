@@ -74,3 +74,13 @@
 - **Por qué:** conserva el aislamiento por cooperativa y la máquina de estados, y entrega pedidos completos con fechas ISO y orden estable.
 - **Contrato:** se documentó el máximo entero del `id` de la ruta, que el listado solo acepta `pagina` y `estado`, y las respuestas 500 genéricas para ambas rutas.
 - **Cómo lo verificamos:** `npm test` pasó con 172 tests; `npm run lint` y `npm run build` pasaron en `api/`. No se agregaron dependencias.
+
+## 2026-12-07 — Ventas por producto y mes (#10)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** Copilot SDK en VS Code, Vitest, Supertest y PostgreSQL de pruebas.
+- **Prompt resumido:** implementar GET `/ventas` para cooperativas, usando los pedidos entregados y el precio histórico de sus items, con agregación mensual en `America/Argentina/Jujuy`.
+- **Qué propuso la IA:** agregar la ruta protegida por rol, una consulta SQL parametrizada de agregación y pruebas de integración para permisos, aislamiento, precios históricos y límite de mes.
+- **Decisión:** Aceptado. La definición de venta como pedido entregado y el cálculo de mes con la fecha del historial en Jujuy quedan confirmados en OpenAPI.
+- **Por qué:** refleja únicamente ventas efectivamente entregadas, mantiene el aislamiento por cooperativa y conserva los importes históricos aunque cambie o se dé de baja el producto.
+- **Cómo lo verificamos:** `npm test` pasó con 180 tests contra PostgreSQL; `npm run lint` y `npm run build` también pasaron en `api/`. No se agregaron dependencias.
