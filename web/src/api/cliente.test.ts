@@ -48,6 +48,14 @@ describe("cliente HTTP", () => {
     );
   });
 
+  it("acepta una respuesta 204 sin intentar leer un cuerpo JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+    await expect(
+      solicitar<void>("/productos/1", { method: "DELETE" }),
+    ).resolves.toBeUndefined();
+  });
+
   it("explica cuando falla la conexión", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
 

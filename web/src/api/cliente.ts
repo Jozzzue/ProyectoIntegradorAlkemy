@@ -56,5 +56,9 @@ export async function solicitar<T>(
     throw new Error(`La solicitud falló (${respuesta.status}).`);
   }
 
+  if (respuesta.status === 204) {
+    return undefined as T;
+  }
+
   return (await respuesta.json()) as T;
 }

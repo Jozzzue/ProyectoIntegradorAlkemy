@@ -9,6 +9,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import "./styles.css";
 import { crearStore, type AppStore } from "./store";
 import { guardarSesion } from "./store/authSlice";
 
@@ -97,6 +98,221 @@ describe("inicio de sesión y rutas por rol", () => {
     });
     await waitFor(() => {
       expect(window.sessionStorage.getItem("sesion")).toContain("jwt-comprador");
+    });
+  });
+
+  describe("catálogo de productos", () => {
+    it("muestra precios en pesos, stock disponible y el estado Sin stock en 360 px", async () => {
+      window.innerWidth = 360;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [
+              { id: 1, nombre: "Yerba orgánica", precio: 1500, stock: 12 },
+              { id: 2, nombre: "Miel de montaña", precio: 2750.5, stock: 0 },
+            ],
+          }),
+        ),
+      );
+      renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      expect(await screen.findByText("Yerba orgánica")).toBeTruthy();
+      expect(screen.getByText("Miel de montaña")).toBeTruthy();
+      expect(screen.getByText("Stock: 12")).toBeTruthy();
+      expect(screen.getByText("Sin stock")).toBeTruthy();
+      expect(screen.getByText(/1\.500,00/)).toBeTruthy();
+      expect(window.innerWidth).toBe(360);
+      expect(getComputedStyle(screen.getByLabelText("Cooperativa")).fontSize).toBe(
+        "16px",
+      );
+    });
+
+    it("carga la cooperativa seleccionada y permite ingresar otro ID", async () => {
+      const fetchCatalogos = vi.fn().mockResolvedValue(
+        respuestaJson({ pagina: 1, porPagina: 20, productos: [] }),
+      );
+      vi.stubGlobal("fetch", fetchCatalogos);
+      renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      await waitFor(() => expect(fetchCatalogos).toHaveBeenCalledTimes(1));
+      expect(String(fetchCatalogos.mock.calls[0]?.[0])).toContain(
+        "cooperativaId=1",
+      );
+      fireEvent.change(screen.getByLabelText("Cooperativa"), {
+        target: { value: "2" },
+      });
+      await waitFor(() => expect(fetchCatalogos).toHaveBeenCalledTimes(2));
+      expect(String(fetchCatalogos.mock.calls[1]?.[0])).toContain(
+        "cooperativaId=2",
+      );
+
+      fireEvent.change(screen.getByLabelText("Cooperativa"), {
+        target: { value: "otra" },
+      });
+      fireEvent.change(screen.getByLabelText("ID de cooperativa"), {
+        target: { value: "42" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Ver catálogo" }));
+
+      await waitFor(() => expect(fetchCatalogos).toHaveBeenCalledTimes(3));
+      expect(String(fetchCatalogos.mock.calls[2]?.[0])).toContain(
+        "cooperativaId=42",
+      );
+    });
+
+    it("valida datos antes de crear y envía un producto válido", async () => {
+      const fetchProductos = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({ pagina: 1, porPagina: 20, productos: [] }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson(
+            { id: 5, nombre: "Quesillo", precio: 1850.5, stock: 4 },
+            201,
+          ),
+        );
+      vi.stubGlobal("fetch", fetchProductos);
+      renderizarRuta("/productos", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-cooperativa",
+            rol: "cooperativa",
+            cooperativaId: 42,
+          }),
+        ),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Crear producto" }));
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "El nombre del producto es obligatorio.",
+      );
+      expect(fetchProductos).toHaveBeenCalledTimes(1);
+
+      fireEvent.change(screen.getByLabelText("Nombre"), {
+        target: { value: "  Quesillo  " },
+      });
+      fireEvent.change(screen.getByLabelText("Precio (ARS)"), {
+        target: { value: "0" },
+      });
+      fireEvent.change(screen.getByLabelText("Stock"), {
+        target: { value: "4" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Crear producto" }));
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "El precio debe ser mayor que cero",
+      );
+      expect(fetchProductos).toHaveBeenCalledTimes(1);
+
+      fireEvent.change(screen.getByLabelText("Precio (ARS)"), {
+        target: { value: "1850,50" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Crear producto" }));
+
+      expect(await screen.findByRole("heading", { name: "Quesillo" })).toBeTruthy();
+      const [url, opciones] = fetchProductos.mock.calls[1] ?? [];
+      expect(url).toBe("http://localhost:3000/productos");
+      expect(opciones?.method).toBe("POST");
+      expect(JSON.parse(String(opciones?.body))).toEqual({
+        nombre: "Quesillo",
+        precio: 1850.5,
+        stock: 4,
+      });
+    });
+
+    it("edita un producto existente con PATCH", async () => {
+      const fetchProductos = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 7, nombre: "Pan casero", precio: 900, stock: 3 }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson({ id: 7, nombre: "Pan integral", precio: 1100, stock: 5 }),
+        );
+      vi.stubGlobal("fetch", fetchProductos);
+      renderizarRuta("/productos", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-cooperativa",
+            rol: "cooperativa",
+            cooperativaId: 42,
+          }),
+        ),
+      );
+
+      fireEvent.click(await screen.findByRole("button", { name: "Editar Pan casero" }));
+      fireEvent.change(screen.getByLabelText("Nombre"), {
+        target: { value: "Pan integral" },
+      });
+      fireEvent.change(screen.getByLabelText("Precio (ARS)"), {
+        target: { value: "1100" },
+      });
+      fireEvent.change(screen.getByLabelText("Stock"), {
+        target: { value: "5" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+      expect(await screen.findByRole("heading", { name: "Pan integral" })).toBeTruthy();
+      const [url, opciones] = fetchProductos.mock.calls[1] ?? [];
+      expect(url).toBe("http://localhost:3000/productos/7");
+      expect(opciones?.method).toBe("PATCH");
+    });
+
+    it("confirma la baja lógica antes de ejecutar DELETE", async () => {
+      const fetchProductos = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 9, nombre: "Té de altura", precio: 700, stock: 2 }],
+          }),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", fetchProductos);
+      renderizarRuta("/productos", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-cooperativa",
+            rol: "cooperativa",
+            cooperativaId: 42,
+          }),
+        ),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Dar de baja Té de altura" }),
+      );
+      expect(screen.getByRole("alertdialog")).toBeTruthy();
+      expect(fetchProductos).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
+
+      await waitFor(() => expect(fetchProductos).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("Todavía no tenés productos publicados.")).toBeTruthy();
+      expect(fetchProductos.mock.calls[1]?.[1]?.method).toBe("DELETE");
     });
   });
 
