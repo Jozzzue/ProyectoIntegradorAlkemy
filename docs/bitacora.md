@@ -95,3 +95,13 @@
 - **Por qué:** permite ingresar desde el celular y llegar al catálogo o a productos según el rol, manteniendo el contrato de la API.
 - **Contrato:** el cliente usa `VITE_API_URL` (por defecto `http://localhost:3000`); CORS acepta el origen local `http://localhost:5173`.
 - **Cómo lo verificamos:** `web/`: 9 tests, lint y build pasaron; `api/`: 182 tests, lint y build pasaron; `npm audit` reportó cero vulnerabilidades. CI del PR pendiente.
+
+## 2026-12-07 — Catálogo y gestión de productos (#5)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** React 19, TypeScript, Redux Toolkit, Vitest y Testing Library.
+- **Prompt resumido:** implementar el catálogo para compradores y el alta, edición y baja lógica para cooperativas, según el contrato de productos.
+- **Qué propuso la IA:** un slice con thunks para las cuatro operaciones, vistas mobile-first con validación y pruebas de los estados y flujos principales.
+- **Decisión:** Aceptado, sin agregar dependencias. La baja se confirma en un diálogo accesible y la respuesta 204 se maneja sin leer JSON.
+- **Contrato:** se consumen GET `/productos` con cooperativa y página, POST, PATCH y DELETE según `docs/openapi.yaml`.
+- **Cómo lo verificamos:** en `web/`, `npm test` pasó con 17 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.

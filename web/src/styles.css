@@ -21,7 +21,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -30,7 +31,8 @@ button {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #d88a5b;
   outline-offset: 2px;
 }
@@ -109,6 +111,214 @@ p {
   color: #2b261f;
   font-size: 16px;
 }
+
+.selector-cooperativa {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.selector-cooperativa label {
+  color: #32271f;
+  font-weight: 700;
+}
+
+.selector-cooperativa select,
+.selector-id-form input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #81766a;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b261f;
+  font-size: 16px;
+}
+
+.selector-id-form,
+.formulario-producto {
+  display: grid;
+  gap: 16px;
+}
+
+.selector-id-form {
+  margin-bottom: 18px;
+}
+
+.formulario-producto {
+  margin-bottom: 22px;
+  padding: 16px;
+  border: 1px solid #e8dfd1;
+  border-radius: 14px;
+  background: #fffefa;
+}
+
+.formulario-producto h3 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.15rem;
+}
+
+.formulario-producto input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #81766a;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b261f;
+  font-size: 16px;
+}
+
+.boton-cancelar {
+  width: 100%;
+}
+
+.lista-productos {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-producto {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e8dfd1;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 5px 16px rgb(61 43 26 / 5%);
+}
+
+.datos-producto h3 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+
+.precio-producto {
+  margin: 8px 0;
+  color: #71321e;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.stock-producto {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #e7f2e8;
+  color: #24552b;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.stock-agotado {
+  background: #fff0ed;
+  color: #7d1f19;
+}
+
+.acciones-producto {
+  display: grid;
+  gap: 10px;
+}
+
+.acciones-producto .boton-secundario,
+.boton-baja,
+.acciones-dialogo button {
+  min-height: 52px;
+  padding: 0 14px;
+}
+
+.boton-baja {
+  border: 1px solid #8a241f;
+  border-radius: 10px;
+  background: #fff0ed;
+  color: #7d1f19;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.boton-baja:hover:not(:disabled) {
+  background: #f9d9d4;
+}
+
+.boton-baja:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.paginacion-productos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.paginacion-productos span {
+  min-height: 48px;
+  align-content: center;
+  color: #514638;
+  font-weight: 700;
+}
+
+.mensaje-carga,
+.mensaje-vacio {
+  margin: 18px 0 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fffefa;
+  color: #514638;
+  line-height: 1.5;
+}
+
+.fondo-dialogo {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(35 27 20 / 55%);
+}
+
+.dialogo-baja {
+  width: min(100%, 400px);
+  padding: 22px;
+  border: 1px solid #e8dfd1;
+  border-radius: 16px;
+  background: #fffefa;
+  box-shadow: 0 16px 42px rgb(20 15 10 / 25%);
+}
+
+.dialogo-baja h3 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.2rem;
+}
+
+.dialogo-baja p:not(.mensaje-error) {
+  color: #514638;
+  line-height: 1.5;
+}
+
+.acciones-dialogo {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.acciones-dialogo .boton-secundario {
+  min-width: 0;
+}
+
 
 .campo input:focus {
   border-color: #8b3f26;
@@ -220,5 +430,18 @@ p {
 
   .acciones-sesion {
     justify-content: flex-end;
+  }
+
+  .tarjeta-producto {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .acciones-producto {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .acciones-dialogo {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

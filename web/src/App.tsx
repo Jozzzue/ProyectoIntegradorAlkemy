@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { solicitar } from "./api/cliente";
+import { Catalogo, GestionProductos } from "./catalogo";
 import { cerrarSesion, guardarSesion, type Rol, type Sesion } from "./store/authSlice";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 
@@ -125,9 +126,11 @@ function Login() {
 function PaginaRol({
   rol,
   titulo,
+  children,
 }: {
   rol: Rol;
   titulo: string;
+  children: ReactNode;
 }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -155,6 +158,7 @@ function PaginaRol({
       </header>
       <section className="contenido-inicial">
         <h2>{titulo}</h2>
+        {children}
       </section>
     </main>
   );
@@ -178,7 +182,9 @@ export function App() {
       <Route
         element={
           <RutaProtegida rolRequerido="comprador">
-            <PaginaRol rol="comprador" titulo="Catálogo" />
+            <PaginaRol rol="comprador" titulo="Catálogo">
+              <Catalogo />
+            </PaginaRol>
           </RutaProtegida>
         }
         path="/catalogo"
@@ -186,7 +192,9 @@ export function App() {
       <Route
         element={
           <RutaProtegida rolRequerido="cooperativa">
-            <PaginaRol rol="cooperativa" titulo="Mis productos" />
+            <PaginaRol rol="cooperativa" titulo="Mis productos">
+              <GestionProductos />
+            </PaginaRol>
           </RutaProtegida>
         }
         path="/productos"
