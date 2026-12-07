@@ -40,4 +40,14 @@
 - **Por qué:** cumple los cuatro criterios del issue y no agrega dependencias.
 - **Qué corrigió o completó el agente en el camino:** agregó la respuesta 400 para DELETE con `:id` inválido y los límites de los campos al contrato en `docs/openapi.yaml`; también corrigió el tipado de los parámetros de ruta después de un fallo inicial de build.
 - **Decisión del equipo (y no de la IA):** cualquier sesión puede leer el catálogo de cualquier cooperativa, porque así funciona la vista del comprador.
-- **Cómo lo verificamos:** la API pasó `npm test` con 104 tests, lint y build; en la prueba de romper, quitar `AND cooperativa_id` hizo que PATCH devolviera 200 para un producto ajeno y el test correspondiente falló; también se realizó una prueba manual con Postman. Falta la revisión de leo2296.
+- **Cómo lo verificamos:** la API pasó `npm test` con 104 tests, lint y build; en la prueba de romper, quitar `AND cooperativa_id` hizo que PATCH devolviera 200 para un producto ajeno y el test correspondiente falló; también se realizó una prueba manual con Postman. La revisión humana prevista no se realizó; la nueva forma de revisión queda registrada en la entrada del 2026-12-07.
+
+## 2026-12-07 — Equipo individual y revisión de PRs
+
+- **Quién:** Jozzzue.
+- **Herramienta:** GitHub REST API para la protección de `master`; Copilot es la herramienta de IA principal del proyecto (modelo GPT 6 Luna en Standard). ⚠️ COMPLETAR: confirmar si Copilot y ese modelo se usaron específicamente para esta decisión.
+- **Prompt resumido:** registrar la salida de leo2296, reasignar los issues a Jozzzue y conservar PR y CI obligatorios, reemplazando la aprobación que ya no puede dar otro integrante por autorrevisión y revisión asistida por IA.
+- **Qué propuso la IA:** ⚠️ COMPLETAR: no quedó registrado qué propuso Copilot antes de aplicar estos cambios, ni si hubo una propuesta de IA.
+- **Decisión:** 🟢 Aceptado. leo2296 dejó el equipo y los issues quedaron asignados a Jozzzue. La protección de `master` requiere PR, cero aprobaciones, checks `api` y `web` con la rama al día y conversaciones resueltas, también para administradores. El profesor LeoSaracco conserva permiso `write` como observador.
+- **Por qué:** con una sola persona, el autor no puede aprobar su propio PR; exigir una aprobación habría impedido mergear. Se mantiene el flujo por PR y CI. La revisión humana independiente se pierde y no se presenta la revisión por IA como equivalente; se compensa con checklist de autorrevisión y revisión asistida por IA registrada en un comentario, con un veredicto por observación (🟢 correcto, 🟡 discutible o 🔴 incorrecto). Jozzzue evalúa las observaciones y hace el merge.
+- **Cómo lo verificamos:** GitHub devolvió HTTP 422 al primer `PUT` de protección porque la API no acepta `contexts` y `checks` juntos; se corrigió el payload. Después se verificaron los cambios de protección, la salida de leo2296, la asignación de issues y el permiso `write` de LeoSaracco. ⚠️ COMPLETAR: agregar el comando/endpoint y la evidencia exacta de la verificación posterior al PUT corregido.
