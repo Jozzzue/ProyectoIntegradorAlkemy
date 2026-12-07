@@ -193,6 +193,128 @@ p {
   box-shadow: 0 5px 16px rgb(61 43 26 / 5%);
 }
 
+.acciones-carrito-producto {
+  min-width: 0;
+}
+
+.boton-agregar-carrito {
+  min-height: 48px;
+  margin: 0;
+}
+
+.controles-cantidad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.controles-cantidad span {
+  min-width: 28px;
+  color: #32271f;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.boton-control-cantidad,
+.boton-quitar-carrito {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid #8b3f26;
+  border-radius: 10px;
+  background: #fffefa;
+  color: #71321e;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.boton-quitar-carrito {
+  padding: 0 12px;
+  font-size: 1rem;
+}
+
+.boton-control-cantidad:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.boton-control-cantidad:hover:not(:disabled),
+.boton-quitar-carrito:hover {
+  background: #f1e4d7;
+}
+
+.resumen-carrito {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 24px;
+  padding: 16px;
+  border: 2px solid #8b3f26;
+  border-radius: 14px;
+  background: #fffefa;
+}
+
+.resumen-carrito h3 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.2rem;
+}
+
+.cooperativa-carrito {
+  margin: 0;
+  color: #514638;
+  font-weight: 700;
+}
+
+.items-resumen-carrito {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items-resumen-carrito li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e8dfd1;
+  color: #32271f;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.items-resumen-carrito li strong {
+  white-space: nowrap;
+}
+
+.total-carrito {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: #32271f;
+  font-size: 1.1rem;
+}
+
+.pedido-confirmado {
+  margin: 20px 0 0;
+  padding: 16px;
+  border: 2px solid #24552b;
+  border-radius: 12px;
+  background: #e7f2e8;
+  color: #173d1d;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 .datos-producto h3 {
   margin: 0;
   color: #32271f;
@@ -317,6 +439,11 @@ p {
 
 .acciones-dialogo .boton-secundario {
   min-width: 0;
+}
+
+.dialogo-cambio-carrito .acciones-dialogo .boton-principal {
+  min-height: 52px;
+  margin: 0;
 }
 
 

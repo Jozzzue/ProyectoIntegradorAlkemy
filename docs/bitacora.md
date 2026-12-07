@@ -105,3 +105,14 @@
 - **Decisión:** Aceptado, sin agregar dependencias. La baja se confirma en un diálogo accesible y la respuesta 204 se maneja sin leer JSON.
 - **Contrato:** se consumen GET `/productos` con cooperativa y página, POST, PATCH y DELETE según `docs/openapi.yaml`.
 - **Cómo lo verificamos:** en `web/`, `npm test` pasó con 17 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.
+
+## 2026-12-07 — Carrito y confirmación del pedido (#7)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** React 19, TypeScript estricto, Redux Toolkit, Vitest, Testing Library, npm y GitHub CLI.
+- **Prompt resumido:** implementar el carrito del comprador y confirmar pedidos con los límites de stock, una cooperativa por pedido y el contrato existente de `POST /pedidos`.
+- **Qué propuso la IA:** guardar el carrito y el estado de envío en Redux; solicitar confirmación antes de reemplazar artículos de otra cooperativa; preservar los ítems ante errores y actualizar el catálogo tras una respuesta 201.
+- **Decisión:** Aceptado, sin agregar dependencias. Se muestra un mensaje específico para el conflicto de stock 409 y el ID del pedido confirmado.
+- **Por qué:** evita mezclar cooperativas, no permite superar el stock visible y deja al comprador ajustar el carrito cuando la API rechaza una cantidad.
+- **Contrato:** se envía `cooperativaId` con `{ productoId, cantidad }[]`; la confirmación usa el `id` devuelto por `POST /pedidos`.
+- **Cómo lo verificamos:** `web/`: `npm test` pasó con 21 tests; `npm run lint` y `npm run build` también pasaron. CI del PR pendiente.
