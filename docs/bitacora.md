@@ -63,3 +63,14 @@
 - **Qué se corrigió durante el trabajo:** la primera versión comprobaba todo el stock antes de escribir, lo que no ejercitaba el rollback parcial pedido. Se cambió a validar y descontar cada producto bloqueado dentro de la transacción, de modo que un faltante posterior obliga a revertir también los descuentos anteriores y el pedido. La revisión del contrato encontró que también faltaba `maximum` para `cantidad`; se informó y se confirmó antes de actualizar OpenAPI.
 - **Contrato:** se actualizaron los máximos de `cooperativaId`, `productoId` y `cantidad` a 2147483647, la descripción de descuento transaccional y la respuesta 500 genérica para POST `/pedidos`.
 - **Cómo lo verificamos:** `npm ci`, `npm run db:reset`, `npm test` (147 tests), `npm run lint` y `npm run build` pasaron en `api/`. La prueba de romper movió el descuento a `pool.query` fuera de la transacción después de confirmar el pedido; falló `revierte el pedido y todos los descuentos si un item posterior no tiene stock`, porque esperaba stock 4 y encontró 2. Se revirtió la mutación y se confirmó que ese test pasa con el descuento dentro de la transacción.
+
+## 2026-12-07 — Cambio de estado y listado de pedidos (#8)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** Copilot SDK en VS Code, Vitest, Supertest y PostgreSQL de pruebas.
+- **Prompt resumido:** implementar el cambio de estado restringido a cooperativas y el listado paginado con alcance por rol, integrando pruebas reales y sin agregar dependencias.
+- **Qué propuso la IA:** bloquear el pedido con `FOR UPDATE`, guardar transición e historial en una transacción y cargar items e historial por lotes para evitar N+1 en el listado.
+- **Decisión:** 🟢 Aceptado.
+- **Por qué:** conserva el aislamiento por cooperativa y la máquina de estados, y entrega pedidos completos con fechas ISO y orden estable.
+- **Contrato:** se documentó el máximo entero del `id` de la ruta, que el listado solo acepta `pagina` y `estado`, y las respuestas 500 genéricas para ambas rutas.
+- **Cómo lo verificamos:** `npm test` pasó con 172 tests; `npm run lint` y `npm run build` pasaron en `api/`. No se agregaron dependencias.
