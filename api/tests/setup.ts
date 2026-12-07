@@ -12,7 +12,9 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await pool.query("TRUNCATE TABLE productos, usuarios, cooperativas RESTART IDENTITY CASCADE");
+  await pool.query(
+    "TRUNCATE TABLE pedido_items, pedido_historial, pedidos, productos, usuarios, cooperativas RESTART IDENTITY CASCADE",
+  );
 });
 
 afterAll(async () => {
