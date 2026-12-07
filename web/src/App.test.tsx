@@ -130,7 +130,7 @@ describe("inicio de sesión y rutas por rol", () => {
       expect(await screen.findByText("Yerba orgánica")).toBeTruthy();
       expect(screen.getByText("Miel de montaña")).toBeTruthy();
       expect(screen.getByText("Stock: 12")).toBeTruthy();
-      expect(screen.getByText("Sin stock")).toBeTruthy();
+      expect(screen.getByText("Sin stock", { selector: ".stock-producto" })).toBeTruthy();
       expect(screen.getByText(/1\.500,00/)).toBeTruthy();
       expect(window.innerWidth).toBe(360);
       expect(getComputedStyle(screen.getByLabelText("Cooperativa")).fontSize).toBe(
@@ -177,6 +177,279 @@ describe("inicio de sesión y rutas por rol", () => {
       expect(String(fetchCatalogos.mock.calls[2]?.[0])).toContain(
         "cooperativaId=42",
       );
+    });
+
+    it("agrega y quita productos, actualiza el total y respeta el stock visible", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [
+              { id: 21, nombre: "Mermelada", precio: 1250, stock: 2 },
+              { id: 22, nombre: "Miel", precio: 900, stock: 0 },
+            ],
+          }),
+        ),
+      );
+      const { store } = renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Agregar Mermelada al carrito",
+        }),
+      );
+      expect(screen.getByText("Total:")).toBeTruthy();
+      expect(
+        screen.getByText(/1\.250,00/, { selector: ".total-carrito strong" }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", {
+          name: "Agregar Miel al carrito",
+        }),
+      ).toHaveProperty("disabled", true);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Agregar una unidad de Mermelada" }),
+      );
+      expect(
+        screen.getByText(/2\.500,00/, { selector: ".total-carrito strong" }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", {
+          name: "Agregar una unidad de Mermelada",
+        }),
+      ).toHaveProperty("disabled", true);
+      expect(store.getState().carrito).toMatchObject({
+        cooperativaId: 1,
+        items: [{ productoId: 21, cantidad: 2, stock: 2 }],
+      });
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Quitar Mermelada del carrito" }),
+      );
+      expect(store.getState().carrito).toMatchObject({
+        cooperativaId: null,
+        items: [],
+      });
+      expect(screen.getByRole("button", { name: "Confirmar pedido" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+    });
+
+    it("pide confirmación antes de reemplazar artículos de otra cooperativa", async () => {
+      const fetchCatalogos = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 31, nombre: "Té", precio: 700, stock: 3 }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 32, nombre: "Quesillo", precio: 1500, stock: 4 }],
+          }),
+        );
+      vi.stubGlobal("fetch", fetchCatalogos);
+      const { store } = renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Agregar Té al carrito" }),
+      );
+      fireEvent.change(screen.getByLabelText("Cooperativa"), {
+        target: { value: "2" },
+      });
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Agregar Quesillo al carrito" }),
+      );
+      expect(screen.getByRole("alertdialog").textContent).toContain(
+        "se vaciará el carrito actual",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Mantener carrito" }));
+      expect(store.getState().carrito.items).toMatchObject([
+        { productoId: 31, nombre: "Té" },
+      ]);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Agregar Quesillo al carrito" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Vaciar y agregar" }));
+      expect(store.getState().carrito).toMatchObject({
+        cooperativaId: 2,
+        items: [{ productoId: 32, nombre: "Quesillo", cantidad: 1 }],
+      });
+    });
+
+    it("conserva el carrito y explica el conflicto de stock 409", async () => {
+      const fetchPedido = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 41, nombre: "Harina", precio: 800, stock: 4 }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson({ error: "La cantidad solicitada supera el stock." }, 409),
+        );
+      vi.stubGlobal("fetch", fetchPedido);
+      const { store } = renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Agregar Harina al carrito" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "El stock disponible cambió.",
+      );
+      expect(store.getState().carrito).toMatchObject({
+        estadoEnvio: "error",
+        cooperativaId: 1,
+        items: [{ productoId: 41, cantidad: 1, stock: 4 }],
+      });
+      expect(JSON.parse(String(fetchPedido.mock.calls[1]?.[1]?.body))).toEqual({
+        cooperativaId: 1,
+        items: [{ productoId: 41, cantidad: 1 }],
+      });
+    });
+
+    it("muestra el número del pedido 201, vacía el carrito y actualiza el catálogo", async () => {
+      let resolverPedido: ((respuesta: Response) => void) | undefined;
+      const fetchPedido = vi
+        .fn()
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 51, nombre: "Café", precio: 2400, stock: 5 }],
+          }),
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolverPedido = resolve;
+            }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson({
+            pagina: 1,
+            porPagina: 20,
+            productos: [{ id: 51, nombre: "Café", precio: 2400, stock: 4 }],
+          }),
+        )
+        .mockResolvedValueOnce(
+          respuestaJson({ pagina: 1, porPagina: 20, productos: [] }),
+        );
+      vi.stubGlobal("fetch", fetchPedido);
+      const { store } = renderizarRuta("/catalogo", (nuevoStore) =>
+        nuevoStore.dispatch(
+          guardarSesion({
+            token: "jwt-comprador",
+            rol: "comprador",
+            cooperativaId: null,
+          }),
+        ),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Agregar Café al carrito" }),
+      );
+      const botonConfirmar = screen.getByRole("button", {
+        name: "Confirmar pedido",
+      });
+      fireEvent.click(botonConfirmar);
+
+      const botonEnviando = screen.getByRole("button", {
+        name: "Enviando pedido...",
+      });
+      expect(botonEnviando).toHaveProperty("disabled", true);
+      expect(
+        screen.getByRole("button", { name: "Quitar Café del carrito" }),
+      ).toHaveProperty("disabled", true);
+      if (resolverPedido === undefined) {
+        throw new Error("No se inició el envío del pedido.");
+      }
+      resolverPedido(
+        respuestaJson(
+          {
+            id: 87,
+            cooperativaId: 1,
+            estado: "recibido",
+            total: 2400,
+            creadoEn: "2026-12-07T12:00:00.000Z",
+            items: [
+              {
+                productoId: 51,
+                nombre: "Café",
+                cantidad: 1,
+                precioUnitario: 2400,
+              },
+            ],
+            historial: [
+              { estado: "recibido", fecha: "2026-12-07T12:00:00.000Z" },
+            ],
+          },
+          201,
+        ),
+      );
+
+      expect(
+        await screen.findByText(/Tu número de pedido es/),
+      ).toBeTruthy();
+      expect(screen.getByText("87")).toBeTruthy();
+      expect(store.getState().carrito).toMatchObject({
+        estadoEnvio: "completado",
+        items: [],
+        cooperativaId: null,
+        ultimoPedidoConfirmado: { id: 87, cooperativaId: 1 },
+      });
+      await waitFor(() => {
+        expect(fetchPedido).toHaveBeenCalledTimes(3);
+        expect(store.getState().catalogo.productos[0]?.stock).toBe(4);
+      });
+      fireEvent.change(screen.getByLabelText("Cooperativa"), {
+        target: { value: "2" },
+      });
+      await waitFor(() => {
+        expect(fetchPedido).toHaveBeenCalledTimes(4);
+        expect(store.getState().catalogo.cooperativaSeleccionadaId).toBe(2);
+      });
+      expect(JSON.parse(String(fetchPedido.mock.calls[1]?.[1]?.body))).toEqual({
+        cooperativaId: 1,
+        items: [{ productoId: 51, cantidad: 1 }],
+      });
     });
 
     it("valida datos antes de crear y envía un producto válido", async () => {

@@ -2,6 +2,17 @@ import { store } from "../store";
 
 const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
+export class ErrorSolicitud extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = "ErrorSolicitud";
+  }
+}
+
 function esRespuestaError(valor: unknown): valor is { error: string } {
   return (
     typeof valor === "object" &&
@@ -44,16 +55,19 @@ export async function solicitar<T>(
     try {
       cuerpo = await respuesta.json();
     } catch (error) {
-      throw new Error(`La solicitud falló (${respuesta.status}).`, {
+      throw new ErrorSolicitud(`La solicitud falló (${respuesta.status}).`, respuesta.status, {
         cause: error,
       });
     }
 
     if (esRespuestaError(cuerpo)) {
-      throw new Error(cuerpo.error);
+      throw new ErrorSolicitud(cuerpo.error, respuesta.status);
     }
 
-    throw new Error(`La solicitud falló (${respuesta.status}).`);
+    throw new ErrorSolicitud(
+      `La solicitud falló (${respuesta.status}).`,
+      respuesta.status,
+    );
   }
 
   if (respuesta.status === 204) {

@@ -8,6 +8,14 @@ import {
   seleccionarCooperativa,
   type Producto,
 } from "./store/catalogoSlice";
+import {
+  agregarProducto,
+  confirmarPedido,
+  decrementarCantidad,
+  incrementarCantidad,
+  quitarProducto,
+  reemplazarCarritoYAgregar,
+} from "./store/carritoSlice";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 
 const MAXIMO_ID = 2_147_483_647;
@@ -15,14 +23,23 @@ const MAXIMO_ID = 2_147_483_647;
 function ListaProductos({
   productos,
   editable = false,
+  cooperativaId,
+  alAgregar,
   alEditar,
   alEliminar,
 }: {
   productos: Producto[];
   editable?: boolean;
+  cooperativaId?: number;
+  alAgregar?: (producto: Producto) => void;
   alEditar?: (producto: Producto) => void;
   alEliminar?: (producto: Producto) => void;
 }) {
+  const dispatch = useAppDispatch();
+  const itemsCarrito = useAppSelector((estado) => estado.carrito.items);
+  const enviandoPedido = useAppSelector(
+    (estado) => estado.carrito.estadoEnvio === "enviando",
+  );
   const formatoPrecio = new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
@@ -67,6 +84,70 @@ function ListaProductos({
               </button>
             </div>
           )}
+          {!editable && cooperativaId !== undefined && (
+            <div className="acciones-carrito-producto">
+              {(() => {
+                const item = itemsCarrito.find(
+                  (seleccionado) => seleccionado.productoId === producto.id,
+                );
+                if (item === undefined) {
+                  return (
+                    <button
+                      aria-label={`Agregar ${producto.nombre} al carrito`}
+                      className="boton-principal boton-agregar-carrito"
+                      disabled={producto.stock === 0 || enviandoPedido}
+                      onClick={() => {
+                        if (alAgregar !== undefined) {
+                          alAgregar(producto);
+                        } else {
+                          dispatch(agregarProducto({ cooperativaId, producto }));
+                        }
+                      }}
+                      type="button"
+                    >
+                      {producto.stock === 0 ? "Sin stock" : "Agregar"}
+                    </button>
+                  );
+                }
+
+                return (
+                  <div
+                    aria-label={`Cantidad de ${producto.nombre} en el carrito`}
+                    className="controles-cantidad"
+                  >
+                    <button
+                      aria-label={`Quitar una unidad de ${producto.nombre}`}
+                      className="boton-control-cantidad"
+                      disabled={item.cantidad <= 1 || enviandoPedido}
+                      onClick={() => dispatch(decrementarCantidad(producto.id))}
+                      type="button"
+                    >
+                      −
+                    </button>
+                    <span aria-live="polite">{item.cantidad}</span>
+                    <button
+                      aria-label={`Agregar una unidad de ${producto.nombre}`}
+                      className="boton-control-cantidad"
+                      disabled={item.cantidad >= item.stock || enviandoPedido}
+                      onClick={() => dispatch(incrementarCantidad(producto.id))}
+                      type="button"
+                    >
+                      +
+                    </button>
+                    <button
+                      aria-label={`Quitar ${producto.nombre} del carrito`}
+                      className="boton-quitar-carrito"
+                      disabled={enviandoPedido}
+                      onClick={() => dispatch(quitarProducto(producto.id))}
+                      type="button"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -109,10 +190,14 @@ function EstadoLista({
   cargando,
   error,
   productos,
+  cooperativaId,
+  alAgregar,
 }: {
   cargando: boolean;
   error: string | null;
   productos: Producto[];
+  cooperativaId: number;
+  alAgregar: (producto: Producto) => void;
 }) {
   return (
     <>
@@ -129,7 +214,13 @@ function EstadoLista({
       {!cargando && error === null && productos.length === 0 && (
         <p className="mensaje-vacio">Todavía no hay productos para mostrar.</p>
       )}
-      {productos.length > 0 && <ListaProductos productos={productos} />}
+      {productos.length > 0 && (
+        <ListaProductos
+          alAgregar={alAgregar}
+          cooperativaId={cooperativaId}
+          productos={productos}
+        />
+      )}
     </>
   );
 }
@@ -144,15 +235,75 @@ export function Catalogo() {
     error,
     cooperativaSeleccionadaId,
   } = useAppSelector((estado) => estado.catalogo);
+  const carrito = useAppSelector((estado) => estado.carrito);
   const [mostrarIdPersonalizado, setMostrarIdPersonalizado] = useState(false);
   const [idPersonalizado, setIdPersonalizado] = useState("");
   const [errorSelector, setErrorSelector] = useState<string | null>(null);
+  const [productoPendiente, setProductoPendiente] = useState<Producto | null>(
+    null,
+  );
+  const formatoPrecio = new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "ARS",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   useEffect(() => {
     void dispatch(
       listarProductos({ cooperativaId: cooperativaSeleccionadaId, pagina }),
     );
   }, [cooperativaSeleccionadaId, dispatch, pagina]);
+
+  function agregarAlCarrito(producto: Producto) {
+    if (
+      carrito.cooperativaId !== null &&
+      carrito.cooperativaId !== cooperativaSeleccionadaId
+    ) {
+      setProductoPendiente(producto);
+      return;
+    }
+    dispatch(
+      agregarProducto({ cooperativaId: cooperativaSeleccionadaId, producto }),
+    );
+  }
+
+  function reemplazarCarrito() {
+    if (productoPendiente === null) {
+      return;
+    }
+    dispatch(
+      reemplazarCarritoYAgregar({
+        cooperativaId: cooperativaSeleccionadaId,
+        producto: productoPendiente,
+      }),
+    );
+    setProductoPendiente(null);
+  }
+
+  async function enviarPedido() {
+    const resultado = await dispatch(confirmarPedido());
+    if (!confirmarPedido.fulfilled.match(resultado)) {
+      return;
+    }
+
+    const pedidoCooperativaId = resultado.payload.cooperativaId;
+    if (cooperativaSeleccionadaId !== pedidoCooperativaId) {
+      dispatch(seleccionarCooperativa(pedidoCooperativaId));
+    } else {
+      void dispatch(
+        listarProductos({ cooperativaId: pedidoCooperativaId, pagina: 1 }),
+      );
+    }
+  }
+
+  const totalCarrito =
+    Math.round(
+      carrito.items.reduce(
+        (total, item) => total + Math.round(item.precio * 100) * item.cantidad,
+        0,
+      ),
+    ) / 100;
 
   function seleccionarOpcion(valor: string) {
     setErrorSelector(null);
@@ -203,6 +354,7 @@ export function Catalogo() {
       <div className="selector-cooperativa">
         <label htmlFor="cooperativa-catalogo">Cooperativa</label>
         <select
+          disabled={carrito.estadoEnvio === "enviando"}
           id="cooperativa-catalogo"
           onChange={(evento) => seleccionarOpcion(evento.target.value)}
           value={opcionSeleccionada === "1" || opcionSeleccionada === "2"
@@ -246,9 +398,110 @@ export function Catalogo() {
         </p>
       ) : (
         <>
-          <EstadoLista cargando={cargando} error={error} productos={productos} />
+          <EstadoLista
+            alAgregar={agregarAlCarrito}
+            cargando={cargando}
+            cooperativaId={cooperativaSeleccionadaId}
+            error={error}
+            productos={productos}
+          />
           {!cargando && mostrarPaginacion && <PaginacionProductos />}
         </>
+      )}
+      {carrito.ultimoPedidoConfirmado !== null && (
+        <p className="pedido-confirmado" role="status">
+          ¡Pedido confirmado! Tu número de pedido es{" "}
+          <strong>{carrito.ultimoPedidoConfirmado.id}</strong>.
+        </p>
+      )}
+      <section aria-labelledby="titulo-carrito" className="resumen-carrito">
+        <h3 id="titulo-carrito">Tu carrito</h3>
+        {carrito.items.length === 0 ? (
+          <p className="mensaje-vacio">Todavía no agregaste productos.</p>
+        ) : (
+          <>
+            <p className="cooperativa-carrito">
+              Pedido para Cooperativa {carrito.cooperativaId}
+            </p>
+            <ul className="items-resumen-carrito">
+              {carrito.items.map((item) => (
+                <li key={item.productoId}>
+                  <span>
+                    {item.nombre} · {item.cantidad} ×{" "}
+                    {formatoPrecio.format(item.precio)}
+                  </span>
+                  <strong>
+                    {formatoPrecio.format(item.precio * item.cantidad)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <p className="total-carrito">
+              Total: <strong>{formatoPrecio.format(totalCarrito)}</strong>
+            </p>
+          </>
+        )}
+        {carrito.error !== null && (
+          <p className="mensaje-error" role="alert">
+            {carrito.error}
+          </p>
+        )}
+        <button
+          className="boton-principal"
+          disabled={
+            carrito.items.length === 0 || carrito.estadoEnvio === "enviando"
+          }
+          onClick={() => void enviarPedido()}
+          type="button"
+        >
+          {carrito.estadoEnvio === "enviando"
+            ? "Enviando pedido..."
+            : "Confirmar pedido"}
+        </button>
+      </section>
+
+      {productoPendiente !== null && (
+        <div className="fondo-dialogo">
+          <section
+            aria-describedby="descripcion-cambio-carrito"
+            aria-labelledby="titulo-cambio-carrito"
+            aria-modal="true"
+            className="dialogo-baja dialogo-cambio-carrito"
+            onKeyDown={(evento) => {
+              if (evento.key === "Escape") {
+                setProductoPendiente(null);
+              }
+            }}
+            role="alertdialog"
+            tabIndex={-1}
+          >
+            <h3 id="titulo-cambio-carrito">Cambiar cooperativa del pedido</h3>
+            <p id="descripcion-cambio-carrito">
+              El carrito actual es de la Cooperativa {carrito.cooperativaId}.
+              Para agregar «{productoPendiente.nombre}» de la Cooperativa{" "}
+              {cooperativaSeleccionadaId}, se vaciará el carrito actual.
+            </p>
+            <div className="acciones-dialogo">
+              <button
+                autoFocus
+                className="boton-secundario"
+                disabled={carrito.estadoEnvio === "enviando"}
+                onClick={() => setProductoPendiente(null)}
+                type="button"
+              >
+                Mantener carrito
+              </button>
+              <button
+                className="boton-principal"
+                disabled={carrito.estadoEnvio === "enviando"}
+                onClick={reemplazarCarrito}
+                type="button"
+              >
+                Vaciar y agregar
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );
