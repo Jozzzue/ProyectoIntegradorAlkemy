@@ -1,0 +1,224 @@
+:root {
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  color: #2b261f;
+  background: #f7f4ed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #f7f4ed;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #d88a5b;
+  outline-offset: 2px;
+}
+
+.pantalla-inicio {
+  display: grid;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.tarjeta-login {
+  width: min(100%, 440px);
+  padding: 30px 24px;
+  border: 1px solid #e8dfd1;
+  border-radius: 20px;
+  background: #fffefa;
+  box-shadow: 0 12px 34px rgb(61 43 26 / 9%);
+}
+
+.marca-superior {
+  margin: 0 0 8px;
+  color: #8b3f26;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+h1,
+h2,
+p {
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-login h1,
+.barra-superior h1 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.8rem;
+  line-height: 1.15;
+}
+
+.introduccion {
+  margin: 12px 0 0;
+  color: #574e43;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.formulario-login {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.campo {
+  display: grid;
+  gap: 8px;
+}
+
+.campo label {
+  color: #32271f;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.campo input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #81766a;
+  border-radius: 10px;
+  background: #fff;
+  color: #2b261f;
+  font-size: 16px;
+}
+
+.campo input:focus {
+  border-color: #8b3f26;
+}
+
+.boton-principal,
+.boton-secundario {
+  min-height: 52px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.boton-principal {
+  width: 100%;
+  margin-top: 2px;
+  background: #8b3f26;
+  color: #fff;
+}
+
+.boton-principal:hover:not(:disabled) {
+  background: #71321e;
+}
+
+.boton-principal:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.mensaje-error {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #a52e26;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #7d1f19;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.pantalla-interna {
+  width: min(100%, 480px);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.barra-superior {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #d8cbbb;
+}
+
+.barra-superior .marca-superior {
+  font-size: 0.68rem;
+}
+
+.barra-superior h1 {
+  font-size: 1.35rem;
+}
+
+.acciones-sesion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.etiqueta-rol {
+  color: #514638;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.boton-secundario {
+  min-width: 144px;
+  padding: 0 16px;
+  border: 1px solid #8b3f26;
+  background: #fffefa;
+  color: #71321e;
+}
+
+.boton-secundario:hover {
+  background: #f1e4d7;
+}
+
+.contenido-inicial {
+  padding-top: 24px;
+}
+
+.contenido-inicial h2 {
+  margin: 0;
+  color: #32271f;
+  font-size: 1.35rem;
+}
+
+@media (min-width: 600px) {
+  .tarjeta-login {
+    padding: 38px 36px;
+  }
+
+  .barra-superior {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .acciones-sesion {
+    justify-content: flex-end;
+  }
+}

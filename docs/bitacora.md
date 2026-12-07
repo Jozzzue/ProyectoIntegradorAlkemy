@@ -84,3 +84,14 @@
 - **Decisión:** Aceptado. La definición de venta como pedido entregado y el cálculo de mes con la fecha del historial en Jujuy quedan confirmados en OpenAPI.
 - **Por qué:** refleja únicamente ventas efectivamente entregadas, mantiene el aislamiento por cooperativa y conserva los importes históricos aunque cambie o se dé de baja el producto.
 - **Cómo lo verificamos:** `npm test` pasó con 180 tests contra PostgreSQL; `npm run lint` y `npm run build` también pasaron en `api/`. No se agregaron dependencias.
+
+## 2026-12-07 — Login web por rol (#3)
+
+- **Quién:** Jozzzue, responsable del issue, con asistencia de Copilot SDK en VS Code.
+- **Herramienta:** React, Redux Toolkit, React Router, Vitest, Testing Library y GitHub CLI.
+- **Prompt resumido:** implementar el login mobile-first por rol, el cliente HTTP compartido, protección de rutas y la base de las vistas para compradores y cooperativas.
+- **Qué propuso la IA:** guardar la sesión en Redux con persistencia de pestaña, adjuntar JWT en `fetch`, mostrar los errores del contrato y proteger las rutas según rol; agregar CORS mínimo para Vite local.
+- **Decisión:** Aceptado. Se agregó `react-router-dom@7.18.7` y no se incorporaron librerías de UI/CSS.
+- **Por qué:** permite ingresar desde el celular y llegar al catálogo o a productos según el rol, manteniendo el contrato de la API.
+- **Contrato:** el cliente usa `VITE_API_URL` (por defecto `http://localhost:3000`); CORS acepta el origen local `http://localhost:5173`.
+- **Cómo lo verificamos:** `web/`: 9 tests, lint y build pasaron; `api/`: 182 tests, lint y build pasaron; `npm audit` reportó cero vulnerabilidades. CI del PR pendiente.
