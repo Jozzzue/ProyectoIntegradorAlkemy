@@ -20,6 +20,12 @@ const sesionVacia: EstadoAuth = {
   cooperativaId: null,
 };
 
+/**
+ * Comprueba que un valor guardado tenga la forma de una sesión admitida.
+ *
+ * @param valor Valor obtenido del almacenamiento de sesión.
+ * @returns `true` si contiene token, rol e identificador compatibles.
+ */
 function esSesion(valor: unknown): valor is Sesion {
   if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
     return false;
@@ -37,6 +43,11 @@ function esSesion(valor: unknown): valor is Sesion {
   );
 }
 
+/**
+ * Lee y valida la sesión de la pestaña, descartando datos dañados o incompatibles.
+ *
+ * @returns Estado de autenticación recuperado o una sesión vacía.
+ */
 function leerSesionGuardada(): EstadoAuth {
   if (typeof window === "undefined") {
     return sesionVacia;
@@ -77,11 +88,23 @@ const authSlice = createSlice({
   name: "auth",
   initialState: leerSesionGuardada(),
   reducers: {
+    /**
+     * Reemplaza el estado de autenticación por los datos de la sesión iniciada.
+     *
+     * @param _estado Estado previo, que se reemplaza.
+     * @param accion Acción con los datos validados de la sesión.
+     * @returns Nuevo estado de autenticación.
+     */
     guardarSesion: (_estado, accion: PayloadAction<Sesion>) => ({
       token: accion.payload.token,
       rol: accion.payload.rol,
       cooperativaId: accion.payload.cooperativaId,
     }),
+    /**
+     * Elimina la sesión activa y restablece el estado vacío.
+     *
+     * @returns Estado de autenticación sin usuario.
+     */
     cerrarSesion: () => sesionVacia,
   },
 });

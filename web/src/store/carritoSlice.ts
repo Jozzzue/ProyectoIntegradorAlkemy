@@ -50,6 +50,12 @@ const estadoInicial: EstadoCarrito = {
   ultimoPedidoConfirmado: null,
 };
 
+/**
+ * Traduce errores de confirmación a mensajes comprensibles para el comprador.
+ *
+ * @param error Error devuelto al confirmar el pedido.
+ * @returns Mensaje que puede mostrarse en la interfaz.
+ */
 const mensajeDeError = (error: unknown): string => {
   if (error instanceof ErrorSolicitud && error.status === 409) {
     return "El stock disponible cambió. Ajustá las cantidades y volvé a confirmar el pedido.";
@@ -59,6 +65,12 @@ const mensajeDeError = (error: unknown): string => {
     : "No se pudo confirmar el pedido. Intentá nuevamente.";
 };
 
+/**
+ * Envía el carrito actual a la API para crear el pedido.
+ *
+ * @param arg Argumento del thunk, que no requiere datos adicionales.
+ * @returns Pedido creado o rechazo con un mensaje visible para el comprador.
+ */
 export const confirmarPedido = createAsyncThunk<
   PedidoConfirmado,
   void,
@@ -82,6 +94,13 @@ export const confirmarPedido = createAsyncThunk<
   }
 });
 
+/**
+ * Agrega o actualiza un producto, respetando el stock visible y una sola cooperativa.
+ *
+ * @param estado Estado del carrito que se modificará.
+ * @param producto Datos de cooperativa y producto que se agregará.
+ * @returns Nada; actualiza el estado del carrito en el lugar.
+ */
 function guardarProducto(
   estado: EstadoCarrito,
   { cooperativaId, producto }: ProductoParaAgregar,
@@ -114,6 +133,13 @@ const carritoSlice = createSlice({
   name: "carrito",
   initialState: estadoInicial,
   reducers: {
+    /**
+     * Agrega un producto si el carrito no está enviándose ni pertenece a otra cooperativa.
+     *
+     * @param estado Estado actual del carrito.
+     * @param accion Acción con el producto y la cooperativa seleccionados.
+     * @returns Nada; muta el estado del carrito.
+     */
     agregarProducto: (estado, accion: PayloadAction<ProductoParaAgregar>) => {
       if (estado.estadoEnvio === "enviando") {
         return;
@@ -128,6 +154,13 @@ const carritoSlice = createSlice({
       }
       guardarProducto(estado, accion.payload);
     },
+    /**
+     * Reemplaza el carrito por el producto seleccionado de otra cooperativa.
+     *
+     * @param estado Estado actual del carrito.
+     * @param accion Acción con el nuevo producto y su cooperativa.
+     * @returns Nada; muta el estado del carrito.
+     */
     reemplazarCarritoYAgregar: (
       estado,
       accion: PayloadAction<ProductoParaAgregar>,
@@ -139,6 +172,13 @@ const carritoSlice = createSlice({
       estado.cooperativaId = null;
       guardarProducto(estado, accion.payload);
     },
+    /**
+     * Incrementa la cantidad de un producto sin superar el stock disponible.
+     *
+     * @param estado Estado actual del carrito.
+     * @param accion Acción cuyo payload identifica el producto.
+     * @returns Nada; muta el estado si el incremento es válido.
+     */
     incrementarCantidad: (estado, accion: PayloadAction<number>) => {
       if (estado.estadoEnvio === "enviando") {
         return;
@@ -151,6 +191,13 @@ const carritoSlice = createSlice({
         estado.error = null;
       }
     },
+    /**
+     * Reduce la cantidad sin permitir que sea menor que una unidad.
+     *
+     * @param estado Estado actual del carrito.
+     * @param accion Acción cuyo payload identifica el producto.
+     * @returns Nada; muta el estado si la reducción es válida.
+     */
     decrementarCantidad: (estado, accion: PayloadAction<number>) => {
       if (estado.estadoEnvio === "enviando") {
         return;
@@ -163,6 +210,13 @@ const carritoSlice = createSlice({
         estado.error = null;
       }
     },
+    /**
+     * Quita un producto y vacía la cooperativa del carrito si ya no quedan items.
+     *
+     * @param estado Estado actual del carrito.
+     * @param accion Acción cuyo payload identifica el producto.
+     * @returns Nada; muta el estado del carrito.
+     */
     quitarProducto: (estado, accion: PayloadAction<number>) => {
       if (estado.estadoEnvio === "enviando") {
         return;
@@ -175,10 +229,22 @@ const carritoSlice = createSlice({
       }
       estado.error = null;
     },
+    /**
+     * Limpia el mensaje de error del carrito.
+     *
+     * @param estado Estado actual del carrito.
+     * @returns Nada; elimina el error del estado.
+     */
     limpiarErrorCarrito: (estado) => {
       estado.error = null;
     },
   },
+  /**
+   * Mantiene el estado del carrito sincronizado con el resultado del envío.
+   *
+   * @param constructor Constructor de reducers para las acciones del thunk.
+   * @returns Nada; registra los reducers de pendiente, éxito y error.
+   */
   extraReducers: (constructor) => {
     constructor
       .addCase(confirmarPedido.pending, (estado) => {

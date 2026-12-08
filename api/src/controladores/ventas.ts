@@ -5,6 +5,10 @@ const errorSolicitudInvalida = { error: "Solicitud inválida" };
 
 /**
  * Rechaza filtros no admitidos y lista las ventas de la cooperativa autenticada.
+ *
+ * @param request Solicitud de consulta con el usuario autenticado.
+ * @param response Respuesta HTTP donde se envían las ventas o un error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const listarVentas: RequestHandler = async (request, response) => {
   if (Object.keys(request.query).length > 0) {

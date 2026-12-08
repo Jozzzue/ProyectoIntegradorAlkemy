@@ -2,9 +2,41 @@ openapi: 3.1.0
 info:
   title: API Feria Andina
   version: 1.0.0
-  description: Contrato de autenticación, productos, pedidos, estados y ventas para el cliente web.
+  description: >-
+    Contrato de autenticación, productos, pedidos, estados y ventas para el cliente web.
+    Las solicitudes preflight OPTIONS para las rutas documentadas responden 204.
 paths:
+  /health:
+    get:
+      tags:
+        - Salud
+      summary: Comprobar la salud de la API
+      operationId: comprobarSalud
+      responses:
+        '200':
+          description: La API está disponible.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
   /login:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Autenticación
@@ -31,6 +63,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /productos:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Productos
@@ -99,6 +136,20 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /productos/{id}:
+    options:
+      summary: Responder la solicitud preflight CORS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del producto.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     patch:
       tags:
         - Productos
@@ -175,6 +226,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /pedidos:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Pedidos
@@ -250,6 +306,20 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /pedidos/{id}/estado:
+    options:
+      summary: Responder la solicitud preflight CORS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del pedido.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     patch:
       tags:
         - Pedidos
@@ -295,6 +365,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /ventas:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     get:
       tags:
         - Ventas
@@ -617,6 +692,8 @@ components:
         error:
           type: string
   responses:
+    PreflightCors:
+      description: Solicitud preflight CORS aceptada, sin cuerpo de respuesta.
     CredencialesInvalidas:
       description: Credenciales inválidas, sin indicar cuál dato falló.
       content:

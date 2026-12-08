@@ -28,6 +28,12 @@ interface FilaProducto {
 
 const productosPorPagina = 20;
 
+/**
+ * Convierte una fila de PostgreSQL al formato público de producto.
+ *
+ * @param fila Fila devuelta por la consulta de productos.
+ * @returns Producto con precio numérico.
+ */
 function convertirFila(fila: FilaProducto): Producto {
   return {
     id: fila.id,
@@ -39,6 +45,10 @@ function convertirFila(fila: FilaProducto): Producto {
 
 /**
  * Inserta un producto asociado a la cooperativa autenticada.
+ *
+ * @param cooperativaId Identificador de la cooperativa propietaria.
+ * @param datos Nombre, precio y stock inicial del producto.
+ * @returns Producto creado con el identificador asignado por la base.
  */
 export async function crearProducto(cooperativaId: number, datos: DatosProducto): Promise<Producto> {
   const resultado = await pool.query<FilaProducto>(
@@ -58,6 +68,11 @@ export async function crearProducto(cooperativaId: number, datos: DatosProducto)
 
 /**
  * Actualiza solo un producto activo perteneciente a la cooperativa indicada.
+ *
+ * @param id Identificador del producto que se actualizará.
+ * @param cooperativaId Identificador de su cooperativa propietaria.
+ * @param cambios Campos validados que deben modificarse.
+ * @returns Producto actualizado o `null` si no existe, está inactivo o no pertenece a la cooperativa.
  */
 export async function actualizarProducto(
   id: number,
@@ -102,6 +117,10 @@ export async function actualizarProducto(
 
 /**
  * Da de baja lógicamente un producto activo de la cooperativa indicada.
+ *
+ * @param id Identificador del producto que se dará de baja.
+ * @param cooperativaId Identificador de su cooperativa propietaria.
+ * @returns `true` si se dio de baja un producto; de lo contrario, `false`.
  */
 export async function darDeBajaProducto(id: number, cooperativaId: number): Promise<boolean> {
   const resultado = await pool.query(
@@ -116,6 +135,10 @@ export async function darDeBajaProducto(id: number, cooperativaId: number): Prom
 
 /**
  * Lista los productos activos de una cooperativa, ordenados y paginados por identificador.
+ *
+ * @param cooperativaId Identificador de la cooperativa consultada.
+ * @param pagina Número de página, con veinte productos por página.
+ * @returns Productos activos de la página solicitada.
  */
 export async function listarProductos(
   cooperativaId: number,

@@ -15,14 +15,32 @@ const errorProductoNoEncontrado = {
 };
 const maximoEntero = 2147483647;
 
+/**
+ * Comprueba que un valor sea un objeto JSON no nulo ni una lista.
+ *
+ * @param valor Valor recibido para validar.
+ * @returns `true` si puede tratarse como un objeto de propiedades desconocidas.
+ */
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
+/**
+ * Comprueba que el cuerpo solo contenga campos editables de producto.
+ *
+ * @param cuerpo Cuerpo JSON convertido a objeto.
+ * @returns `true` si todas sus claves son campos admitidos.
+ */
 function tieneSoloCamposProducto(cuerpo: Record<string, unknown>): boolean {
   return Object.keys(cuerpo).every((campo) => camposProducto.has(campo));
 }
 
+/**
+ * Valida que el nombre no esté vacío ni tenga espacios exteriores.
+ *
+ * @param valor Valor recibido para el nombre.
+ * @returns `true` si es una cadena de entre uno y 150 caracteres válidos.
+ */
 function esNombreValido(valor: unknown): valor is string {
   if (typeof valor !== "string" || valor.trim() !== valor) {
     return false;
@@ -32,6 +50,12 @@ function esNombreValido(valor: unknown): valor is string {
   return longitud >= 1 && longitud <= 150;
 }
 
+/**
+ * Comprueba que un número decimal tenga como máximo dos posiciones fraccionarias.
+ *
+ * @param valor Precio numérico que se validará.
+ * @returns `true` si su precisión decimal no supera dos posiciones.
+ */
 function tieneHastaDosDecimales(valor: number): boolean {
   const [mantisa, exponenteTexto] = valor.toString().toLowerCase().split("e");
   const exponente = exponenteTexto === undefined ? 0 : Number(exponenteTexto);
@@ -41,6 +65,12 @@ function tieneHastaDosDecimales(valor: number): boolean {
   return decimales <= 2;
 }
 
+/**
+ * Valida el rango y la precisión permitidos para un precio.
+ *
+ * @param valor Valor recibido para el precio.
+ * @returns `true` si es un precio finito, positivo y válido.
+ */
 function esPrecioValido(valor: unknown): valor is number {
   return (
     typeof valor === "number" &&
@@ -51,10 +81,23 @@ function esPrecioValido(valor: unknown): valor is number {
   );
 }
 
+/**
+ * Valida que el stock sea un entero no negativo dentro del rango admitido.
+ *
+ * @param valor Valor recibido para el stock.
+ * @returns `true` si es una cantidad de stock válida.
+ */
 function esStockValido(valor: unknown): valor is number {
   return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 && valor <= maximoEntero;
 }
 
+/**
+ * Valida todos los campos de creación o los campos presentes en una actualización parcial.
+ *
+ * @param cuerpo Objeto JSON con campos candidatos de producto.
+ * @param parcial Indica si se permite omitir campos no modificados.
+ * @returns Datos completos o cambios normalizados; `null` si la entrada es inválida.
+ */
 function validarDatosProducto(
   cuerpo: Record<string, unknown>,
   parcial: false,
@@ -123,6 +166,12 @@ function validarDatosProducto(
   };
 }
 
+/**
+ * Valida el identificador de producto recibido en una ruta.
+ *
+ * @param valor Segmento de ruta recibido como texto.
+ * @returns Identificador entero positivo o `null` si está fuera de rango.
+ */
 function obtenerIdProducto(valor: unknown): number | null {
   if (typeof valor !== "string" || !/^\d+$/.test(valor)) {
     return null;
@@ -132,6 +181,14 @@ function obtenerIdProducto(valor: unknown): number | null {
   return Number.isInteger(id) && id >= 1 && id <= maximoEntero ? id : null;
 }
 
+/**
+ * Convierte un parámetro de consulta decimal en entero dentro del rango indicado.
+ *
+ * @param valor Valor de consulta recibido como texto.
+ * @param minimo Límite inferior admitido.
+ * @param maximo Límite superior opcional.
+ * @returns Entero validado o `null` si el texto o su rango son inválidos.
+ */
 function obtenerParametroEntero(valor: unknown, minimo: number, maximo?: number): number | null {
   if (typeof valor !== "string" || !/^\d+$/.test(valor)) {
     return null;
@@ -147,6 +204,10 @@ function obtenerParametroEntero(valor: unknown, minimo: number, maximo?: number)
 
 /**
  * Crea un producto para la cooperativa indicada por el token autenticado.
+ *
+ * @param request Solicitud con los datos del producto y la sesión autenticada.
+ * @param response Respuesta HTTP donde se envía el producto creado o un error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const crearProducto: RequestHandler = async (request, response) => {
   const cuerpo: unknown = request.body;
@@ -163,6 +224,10 @@ export const crearProducto: RequestHandler = async (request, response) => {
 
 /**
  * Actualiza campos validados de un producto activo de la cooperativa autenticada.
+ *
+ * @param request Solicitud con el identificador, cambios y sesión autenticada.
+ * @param response Respuesta HTTP donde se envía el producto actualizado o un error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const actualizarProducto: RequestHandler = async (request, response) => {
   const id = obtenerIdProducto(request.params.id);
@@ -189,6 +254,10 @@ export const actualizarProducto: RequestHandler = async (request, response) => {
 
 /**
  * Da de baja lógicamente un producto activo de la cooperativa autenticada.
+ *
+ * @param request Solicitud con el identificador y sesión autenticada.
+ * @param response Respuesta HTTP 204 o mensaje de error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const darDeBajaProducto: RequestHandler = async (request, response) => {
   const id = obtenerIdProducto(request.params.id);
@@ -212,6 +281,10 @@ export const darDeBajaProducto: RequestHandler = async (request, response) => {
 
 /**
  * Lista el catálogo activo de cualquier cooperativa para una sesión autenticada.
+ *
+ * @param request Solicitud con la cooperativa y página consultadas.
+ * @param response Respuesta HTTP con la página de productos o un error de validación.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const listarProductos: RequestHandler = async (request, response) => {
   const cooperativaId = obtenerParametroEntero(request.query.cooperativaId, 1, maximoEntero);

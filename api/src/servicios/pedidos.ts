@@ -50,6 +50,13 @@ export interface ListaPedidos {
 }
 
 export class ErrorPedido extends Error {
+  /**
+   * Crea un error de dominio con el estado HTTP que debe responder la API.
+   *
+   * @param status Código HTTP asociado al error del pedido.
+   * @param message Mensaje de error que se devuelve al cliente.
+   * @returns Instancia de error identificable como `ErrorPedido`.
+   */
   constructor(
     public readonly status: 400 | 404 | 409,
     message: string,
@@ -106,6 +113,13 @@ const errorPedidoNoEncontrado = "Pedido no encontrado";
 const errorTransicionPedidoInvalida =
   "No se permite saltar o retroceder estados del pedido.";
 
+/**
+ * Convierte un importe decimal de PostgreSQL a centavos enteros.
+ *
+ * @param precio Importe decimal con hasta dos posiciones fraccionarias.
+ * @returns Importe exacto representado en centavos.
+ * @throws Error si el valor almacenado no tiene formato decimal válido.
+ */
 function convertirPrecioACentavos(precio: string): bigint {
   const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(precio);
   if (!partes) {
@@ -116,21 +130,47 @@ function convertirPrecioACentavos(precio: string): bigint {
   return BigInt(partes[1]) * 100n + BigInt(centavos || "0");
 }
 
+/**
+ * Convierte centavos enteros al número usado en las respuestas de la API.
+ *
+ * @param centavos Importe expresado en centavos.
+ * @returns Importe expresado en unidades monetarias.
+ */
 function convertirCentavosANumero(centavos: bigint): number {
   return Number(centavos) / 100;
 }
 
+/**
+ * Normaliza una fecha de PostgreSQL al formato ISO 8601.
+ *
+ * @param fecha Fecha devuelta por la base de datos.
+ * @returns Fecha y hora en formato ISO 8601.
+ */
 function convertirFechaAISO(fecha: Date | string): string {
   const fechaDate = fecha instanceof Date ? fecha : new Date(fecha);
   return fechaDate.toISOString();
 }
 
+/**
+ * Formatea centavos como decimal para persistirlos sin errores de punto flotante.
+ *
+ * @param centavos Importe expresado en centavos.
+ * @returns Texto decimal con exactamente dos posiciones fraccionarias.
+ */
 function formatearCentavos(centavos: bigint): string {
   const unidades = centavos / 100n;
   const resto = (centavos % 100n).toString().padStart(2, "0");
   return `${unidades}.${resto}`;
 }
 
+/**
+ * Ensambla pedidos con sus items e historial consultados por lote.
+ *
+ * @param filas Filas principales de los pedidos.
+ * @param filasItems Filas de items asociadas a los pedidos.
+ * @param filasHistorial Filas del historial asociadas a los pedidos.
+ * @returns Pedidos completos en el formato de la API.
+ */
 function construirPedidos(
   filas: FilaPedidoListado[],
   filasItems: FilaItemPedido[],
@@ -167,6 +207,13 @@ function construirPedidos(
   }));
 }
 
+/**
+ * Consulta items e historial para una página de pedidos y los combina.
+ *
+ * @param consulta Cliente o pool capaz de ejecutar consultas parametrizadas.
+ * @param filas Filas principales de los pedidos que se completarán.
+ * @returns Pedidos completos; devuelve una lista vacía si no hay filas.
+ */
 async function consultarDetallesPedidos(
   consulta: Pick<import("pg").PoolClient, "query">,
   filas: FilaPedidoListado[],
@@ -200,6 +247,11 @@ async function consultarDetallesPedidos(
 /**
  * Crea el pedido, registra su historial y descuenta el stock en una única transacción.
  * Las filas de productos se bloquean por ID ascendente para serializar compras concurrentes.
+ *
+ * @param compradorId Identificador del comprador autenticado.
+ * @param datos Cooperativa y productos solicitados.
+ * @returns Pedido creado con estado inicial e historial.
+ * @throws ErrorPedido si la cooperativa o los productos no están disponibles o falta stock.
  */
 export async function crearPedido(
   compradorId: number,
@@ -333,6 +385,12 @@ export async function crearPedido(
 
 /**
  * Cambia el estado de un pedido de la cooperativa y registra el historial en una transacción.
+ *
+ * @param pedidoId Identificador del pedido que se actualizará.
+ * @param cooperativaId Identificador de la cooperativa propietaria.
+ * @param nuevoEstado Siguiente estado permitido del pedido.
+ * @returns Pedido actualizado con items e historial.
+ * @throws ErrorPedido si el pedido no existe o la transición no está permitida.
  */
 export async function cambiarEstadoPedido(
   pedidoId: number,
@@ -393,6 +451,10 @@ export async function cambiarEstadoPedido(
 
 /**
  * Lista pedidos visibles para el usuario autenticado, con filtros y paginación.
+ *
+ * @param usuario Usuario autenticado cuyo rol determina el alcance de la consulta.
+ * @param filtros Número de página y filtro de estado opcional.
+ * @returns Página de pedidos visibles para el usuario.
  */
 export async function listarPedidos(
   usuario: UsuarioAutenticado,
