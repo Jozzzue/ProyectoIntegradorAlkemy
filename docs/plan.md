@@ -33,7 +33,7 @@ Los issues y sus responsables reflejan el estado verificado en GitHub al 2026-12
 
 Prioridad alta: terminar las historias abiertas de back y front necesarias para el recorrido principal. RF5 (#10 y #11) y la bitácora (#14) son de prioridad media; si falta tiempo, recortar RF5 y anotarlo en «Próximos pasos» del README.
 
-El issue #14 también incluye `docs/impacto.md`, las skills de `.agents/skills/` y `docs/cheatsheet.md`; este PR solo actualiza la documentación del equipo y refiere al issue sin cerrarlo. `—` indica que la estimación no está registrada.
+El PR #24 solo actualizó la documentación del equipo y refirió al issue #14 sin cerrarlo. El issue #14 también incluye `docs/impacto.md`, las skills de `.agents/skills/` y `docs/cheatsheet.md`, completados en esta entrega. `—` indica que la estimación no está registrada.
 
 ## Sprints
 

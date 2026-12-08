@@ -10,20 +10,20 @@ Objetivo: Identificar la causa raíz de un error a partir de su mensaje, stack t
 
 Contexto:
 - Convenciones y reglas del proyecto en `AGENTS.md`.
-- Tipos del dominio en `api/src/types.ts` y lógica de negocio en `api/src/` (como `api/src/pedidos/totales.ts` o `api/src/pedidos/servicio.ts`).
+- Tipos del dominio en `api/src/types.ts` y lógica de negocio en `api/src/` (por ejemplo, `api/src/servicios/pedidos.ts`).
 - Framework de testing: Vitest + Supertest.
 - Si no se adjuntó el mensaje de error, el stack trace completo o el archivo involucrado, pedilos antes de diagnosticar.
 - Ejemplo few-shot de flujo esperado:
-  - Entrada: 
-    `TypeError: Cannot read properties of undefined (reading 'precio')` en `calcularSubtotal` (`api/src/pedidos/totales.ts:14:28`) cuando un pedido incluye un producto dado de baja.
+  - Entrada:
+    `TypeError: Cannot read properties of undefined (reading 'precio')` en `calcularSubtotal` (`api/src/servicios/pedidos.ts`) cuando un pedido incluye un producto dado de baja.
   - Salida: 
     1) Hipótesis ordenadas (ej. producto inexistente/dado de baja devuelve `undefined` al buscarlo), 
-    2) Test en Vitest que envía un pedido con producto dado de baja y falla antes del fix, 
-    3) Corrección puntual en `totales.ts` sin alterar la firma de `calcularTotal`.
+    2) Test en Vitest (`api/tests/pedidos.test.ts`) que envía un pedido con producto dado de baja y falla antes del fix,
+    3) Corrección puntual en `api/src/servicios/pedidos.ts` sin alterar la firma pública involucrada.
 
 Restricciones:
 - No propongas el fix antes de escribir el test que reproduce el error.
-- No cambies las firmas públicas de las funciones ni los contratos definidos en `docs/api-pedidos.md`.
+- No cambies las firmas públicas de las funciones ni el contrato definido en `docs/openapi.yaml`.
 - No agregues dependencias nuevas ni modifiques código no relacionado con el bug.
 - Mantené los nombres y mensajes de error en español.
 

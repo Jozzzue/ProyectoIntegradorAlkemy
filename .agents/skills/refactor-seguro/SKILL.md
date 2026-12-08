@@ -10,9 +10,9 @@ Objetivo: Mejorar la estructura interna del código indicado (extrayendo funcion
 
 Contexto:
 - Reglas de estilo y arquitectura del proyecto en `AGENTS.md`.
-- Módulos de la API en `api/src/`, tipos compartidos en `api/src/types.ts` y suite de tests existente en Vitest.
+- Módulos de la API en `api/src/servicios/`, tipos compartidos en `api/src/types.ts` y suite de tests existente en `api/tests/` con Vitest.
 - Ejemplo few-shot de refactorización esperada:
-  - Al refactorizar `calcularTotal` en `api/src/pedidos/totales.ts`, se extrae la lógica de cálculo de descuentos o subtotales a una función pura independiente tipada con `api/src/types.ts`, manteniendo intactos los tests existentes.
+  - Al refactorizar una función de cálculo en `api/src/servicios/pedidos.ts`, se extrae una parte pura y tipada a una función independiente, manteniendo intactos los tests de `api/tests/pedidos.test.ts`.
 
 Restricciones:
 - Los tests actuales tienen que seguir pasando sin cambios.
