@@ -13,6 +13,7 @@
 - TypeScript estricto: no usar `any`.
 - Nombres del dominio en español: producto, pedido, cooperativa.
 - Commits con Conventional Commits (feat:, fix:, docs:, test:).
+- En PowerShell, generar texto con acentos en UTF-8 sin BOM; para GitHub, preferir `--body-file` o Python con UTF-8.
 
 ## Revisión y merge de PRs
 - Todo PR apunta a `master` y enlaza su issue. Usar `Closes #N` solo cuando el PR cumpla todos sus criterios; para una entrega parcial, usar `Refs #N`.
