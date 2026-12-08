@@ -55,7 +55,7 @@ El PR #24 actualizó la documentación del equipo. El PR #33 completó y cerró 
 
 | Riesgo | Qué hacemos si pasa |
 |---|---|
-| Equipo de una persona: capacidad limitada y dependencia de una sola persona | Revisar prioridades del tablero a diario, mantener primero el back (#6, #8 y #10), dividir entregas y avisar/replanificar si el alcance no entra en la fecha. |
+| Equipo de una persona: capacidad limitada y dependencia de una sola persona | Mantener el backlog y las prioridades actualizados si aparece nuevo alcance; los issues del MVP #1–#14 y #19 están completados. |
 | Sin revisión humana independiente | Hacer autorrevisión con checklist, mantener CI obligatorio y pedir revisión asistida por IA con veredicto por observación; Jozzzue decide y registra qué corregir. La IA no sustituye una aprobación humana. |
 | CI del PR #13 falla o detecta diferencias con master | Corregir el fallo en la rama y volver a verificar ambas aplicaciones antes de integrar. |
 | Front y back no encajan (nombres de campos, códigos HTTP) | Usar OpenAPI como contrato y corregir cualquier desajuste en un PR. |

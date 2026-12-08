@@ -199,3 +199,15 @@
 - **Decisión:** 🟢 aceptado. No se modificó código para evitar un refactor artificial fuera del alcance documental acordado.
 - **Por qué:** el servicio es breve, sus conversiones y consulta son explícitas, y las pruebas cubren resultados, límites de mes y aislamiento.
 - **Cómo lo verificamos:** pasaron los 8 tests de `api/tests/ventas.test.ts` y `npm run build` en `api/`.
+
+## 2026-12-08 · README verificado y OpenAPI actualizado (#13)
+
+- **Quién:** Jozzzue, con asistencia de Copilot SDK en VS Code.
+- **Herramientas:** Git, Node.js, npm, PostgreSQL 18, Vitest y revisión estructural de OpenAPI.
+- **Prompt (resumido o link a la skill):** clonar `feature/13-readme-openapi` en una carpeta temporal limpia, seguir la guía de instalación sin consultar los `.env` del repositorio original y contrastar el contrato/documentación con la implementación.
+- **Qué se corrigió en `docs/openapi.yaml`:** se documentaron `GET /health` y los preflight `OPTIONS` que responde el middleware CORS; se precisaron límites de los campos del login, identificadores, cantidades e importes; se verificaron los métodos de las siete rutas y que todas las referencias a esquemas y respuestas resuelvan.
+- **Qué se documentó con TSDoc:** propósito, parámetros y retornos de las funciones de validación y manejo de login, pedidos/productos/ventas, servicios de negocio, middlewares y funciones/thunks relevantes de los slices del store web. No se cambiaron firmas ni comportamiento.
+- **Prueba limpia y ajustes:** `npm ci` pasó en `api/` y `web/`; se copiaron ambas plantillas `.env.example`, se configuraron valores temporales y `npm run db:reset` recreó la base de desarrollo. La instancia PostgreSQL ya instalada en el puerto 5432 solicitó una contraseña; para no consultar los `.env` originales, se creó un clúster aislado y descartable en el puerto 55432 con las bases `feria_andina_integrador` y `feria_andina_test`. Se añadió al README que, si se usa otro puerto local, hay que reemplazar `5432` en las URLs.
+- **Validación OpenAPI:** PyYAML no estaba instalado. No se agregó una dependencia; se revisó el documento completo y un chequeo estructural confirmó las siete rutas, sus métodos implementados y todas las referencias a componentes.
+- **Fallo observado y resolución:** la primera ejecución de `npm test` en `web/`, simultánea con los comandos pesados de ambas carpetas, agotó el timeout de cinco segundos de una prueba de catálogo. La prueba aislada pasó y la suite completa, ejecutada sin esos procesos concurrentes, pasó sin cambios de código.
+- **Cómo lo verificamos:** en el clon temporal, `api/` pasó 182 tests, lint y build; `web/` pasó 35 tests, lint y build. `npm run start:dev` respondió en ambas aplicaciones: API `/health` HTTP 200, `/login` HTTP 200 para comprador y cooperativa, preflight HTTP 204 y web HTTP 200. No se imprimieron tokens ni se agregaron dependencias.

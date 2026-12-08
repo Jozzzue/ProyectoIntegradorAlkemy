@@ -56,7 +56,7 @@ En `web\.env`, configurá la URL local de la API:
 VITE_API_URL=http://localhost:3000
 ```
 
-Si tu clave de PostgreSQL contiene caracteres especiales, codificalos para usarlos en una URL de conexión. `DATABASE_URL_TEST` debe apuntar a una base distinta de `DATABASE_URL`.
+Si PostgreSQL escucha en otro puerto, reemplazá `5432` por ese puerto en ambas URLs. Si tu clave contiene caracteres especiales, codificalos para usarlos en una URL de conexión. `DATABASE_URL_TEST` debe apuntar a una base distinta de `DATABASE_URL`.
 
 ### Instalar dependencias y preparar los datos
 

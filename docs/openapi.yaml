@@ -26,6 +26,8 @@ paths:
                   status:
                     type: string
                     const: ok
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
     options:
       summary: Responder la solicitud preflight CORS
       responses:
@@ -414,8 +416,11 @@ components:
       properties:
         email:
           type: string
+          minLength: 1
         password:
           type: string
+          minLength: 1
+          maxLength: 200
     LoginResponse:
       type: object
       additionalProperties: false
@@ -436,6 +441,8 @@ components:
           type:
             - integer
             - 'null'
+          minimum: 1
+          maximum: 2147483647
           description: Identificador de la cooperativa o null cuando no aplica.
     CrearProducto:
       type: object
@@ -563,12 +570,18 @@ components:
       properties:
         id:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         cooperativaId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         estado:
           $ref: '#/components/schemas/EstadoPedido'
         total:
           type: number
+          minimum: 0
+          maximum: 9999999999.99
         creadoEn:
           type: string
           format: date-time
@@ -592,12 +605,18 @@ components:
       properties:
         productoId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         nombre:
-          type: string
+          $ref: '#/components/schemas/NombreProducto'
         cantidad:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         precioUnitario:
           type: number
+          exclusiveMinimum: 0
+          maximum: 99999999.99
           description: Precio del producto al momento de crear el pedido.
     EstadoPedidoHistorico:
       type: object
@@ -662,12 +681,16 @@ components:
           description: Mes en formato YYYY-MM.
         productoId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         nombre:
-          type: string
+          $ref: '#/components/schemas/NombreProducto'
         unidades:
           type: integer
+          minimum: 1
         importe:
           type: number
+          exclusiveMinimum: 0
     NombreProducto:
       type: string
       minLength: 1

@@ -36,6 +36,12 @@ interface CredencialesLogin {
   password: string;
 }
 
+/**
+ * Valida los campos de credenciales admitidos por el endpoint de inicio de sesión.
+ *
+ * @param valor Cuerpo JSON recibido en la solicitud.
+ * @returns `true` si contiene correo y contraseña no vacíos dentro del límite admitido.
+ */
 function esCredencialesLogin(valor: unknown): valor is CredencialesLogin {
   if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
     return false;
@@ -52,6 +58,12 @@ function esCredencialesLogin(valor: unknown): valor is CredencialesLogin {
   );
 }
 
+/**
+ * Identifica los errores de sintaxis JSON producidos por el parser de Express.
+ *
+ * @param error Error recibido por el manejador global.
+ * @returns `true` si corresponde a un cuerpo JSON malformado.
+ */
 function esErrorJsonInvalido(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
     return false;
@@ -62,6 +74,13 @@ function esErrorJsonInvalido(error: unknown): boolean {
   return errorParser.status === 400 && errorParser.type === "entity.parse.failed";
 }
 
+/**
+ * Autentica las credenciales del cuerpo y responde con sesión o error HTTP.
+ *
+ * @param request Solicitud con correo y contraseña.
+ * @param response Respuesta HTTP con los datos de sesión o el error correspondiente.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
+ */
 app.post("/login", async (request, response) => {
   const cuerpo: unknown = request.body;
 
