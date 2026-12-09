@@ -21,11 +21,23 @@ export interface EstadoVentas {
   solicitudId: string | null;
 }
 
+/**
+ * Convierte un error de ventas en un mensaje apto para la interfaz.
+ *
+ * @param error Error producido por la solicitud.
+ * @returns Mensaje que puede mostrarse al usuario.
+ */
 const mensajeDeError = (error: unknown): string =>
   error instanceof Error
     ? error.message
     : "No se pudieron cargar las ventas.";
 
+/**
+ * Solicita las ventas de la cooperativa autenticada.
+ *
+ * @param arg Argumento del thunk, que no requiere datos adicionales.
+ * @returns Ventas agrupadas o rechazo con un mensaje de error.
+ */
 export const listarVentas = createAsyncThunk<
   ListaVentas,
   void,
@@ -49,6 +61,12 @@ const ventasSlice = createSlice({
   name: "ventas",
   initialState: estadoInicial,
   reducers: {},
+  /**
+   * Reinicia los datos ante cambios de sesión y procesa el resultado del listado.
+   *
+   * @param constructor Constructor de reducers para sesión y listado de ventas.
+   * @returns Nada; registra los reducers de las acciones del thunk.
+   */
   extraReducers: (constructor) => {
     constructor
       .addCase(guardarSesion, () => estadoInicial)

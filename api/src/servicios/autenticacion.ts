@@ -12,6 +12,10 @@ interface CredencialUsuario {
 
 /**
  * Busca al usuario por email y devuelve un token solo si la contraseña coincide.
+ *
+ * @param email Correo normalizado del usuario que inicia sesión.
+ * @param contraseña Contraseña proporcionada por el usuario.
+ * @returns Datos de sesión autenticada o `null` si las credenciales no coinciden.
  */
 export async function iniciarSesion(email: string, contraseña: string): Promise<RespuestaLogin | null> {
   const resultado = await pool.query<CredencialUsuario>(

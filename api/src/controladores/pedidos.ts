@@ -18,10 +18,22 @@ const errorSolicitudInvalida = { error: "Solicitud inválida" };
 const maximoEntero = 2147483647;
 const pedidosPorPagina = 20;
 
+/**
+ * Comprueba que un valor sea un objeto JSON no nulo ni una lista.
+ *
+ * @param valor Valor recibido para validar.
+ * @returns `true` si puede tratarse como un objeto de propiedades desconocidas.
+ */
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
+/**
+ * Comprueba que el valor sea un entero positivo dentro del rango de PostgreSQL.
+ *
+ * @param valor Valor recibido para validar.
+ * @returns `true` si es un identificador o cantidad válida.
+ */
 function esEnteroPositivo(valor: unknown): valor is number {
   return (
     typeof valor === "number" &&
@@ -31,6 +43,12 @@ function esEnteroPositivo(valor: unknown): valor is number {
   );
 }
 
+/**
+ * Valida los campos y valores de un item solicitado en un pedido.
+ *
+ * @param valor Valor JSON que representa el item.
+ * @returns Item normalizado o `null` si tiene campos o valores inválidos.
+ */
 function validarItemPedido(valor: unknown): ItemPedidoNuevo | null {
   if (!esObjeto(valor) || !Object.keys(valor).every((campo) => camposItemPedido.has(campo))) {
     return null;
@@ -46,6 +64,12 @@ function validarItemPedido(valor: unknown): ItemPedidoNuevo | null {
   return { productoId: valor.productoId, cantidad: valor.cantidad };
 }
 
+/**
+ * Valida el cuerpo de creación del pedido, incluidos items únicos y cantidades positivas.
+ *
+ * @param cuerpo Cuerpo JSON recibido por la ruta.
+ * @returns Datos de pedido normalizados o `null` si la solicitud no es válida.
+ */
 function validarDatosPedido(cuerpo: unknown): DatosPedido | null {
   if (
     !esObjeto(cuerpo) ||
@@ -73,6 +97,12 @@ function validarDatosPedido(cuerpo: unknown): DatosPedido | null {
   return { cooperativaId: cuerpo.cooperativaId, items };
 }
 
+/**
+ * Valida que el cuerpo solicite una de las transiciones de estado admitidas.
+ *
+ * @param cuerpo Cuerpo JSON recibido por la ruta de cambio de estado.
+ * @returns Nuevo estado permitido o `null` si el cuerpo es inválido.
+ */
 function validarCambioEstado(cuerpo: unknown): "preparado" | "entregado" | null {
   if (
     !esObjeto(cuerpo) ||
@@ -85,6 +115,12 @@ function validarCambioEstado(cuerpo: unknown): "preparado" | "entregado" | null 
   return cuerpo.estado;
 }
 
+/**
+ * Valida un identificador de pedido expresado en la ruta.
+ *
+ * @param valor Segmento de ruta recibido como texto.
+ * @returns Identificador entero positivo o `null` si no es válido.
+ */
 function validarIdPedido(valor: unknown): number | null {
   if (typeof valor !== "string" || !/^[1-9]\d*$/.test(valor)) {
     return null;
@@ -93,6 +129,12 @@ function validarIdPedido(valor: unknown): number | null {
   return Number.isInteger(id) && id <= maximoEntero ? id : null;
 }
 
+/**
+ * Valida filtros de listado, limitando parámetros y normalizando sus valores.
+ *
+ * @param consulta Parámetros de consulta recibidos por la ruta.
+ * @returns Filtros normalizados o `null` si algún parámetro no es válido.
+ */
 function validarFiltrosPedidos(consulta: unknown): FiltrosPedidos | null {
   if (
     !esObjeto(consulta) ||
@@ -134,6 +176,10 @@ function validarFiltrosPedidos(consulta: unknown): FiltrosPedidos | null {
 
 /**
  * Valida la forma del pedido y devuelve el resultado del servicio transaccional.
+ *
+ * @param request Solicitud con el cuerpo del nuevo pedido y el usuario autenticado.
+ * @param response Respuesta HTTP donde se envía el pedido o el error de validación.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const crearPedido: RequestHandler = async (request, response) => {
   const cuerpo: unknown = request.body;
@@ -162,6 +208,10 @@ export const crearPedido: RequestHandler = async (request, response) => {
 
 /**
  * Valida el identificador y el nuevo estado antes de ejecutar el cambio transaccional.
+ *
+ * @param request Solicitud con el identificador, estado y usuario autenticado.
+ * @param response Respuesta HTTP donde se envía el pedido o el error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const cambiarEstadoPedido: RequestHandler = async (request, response) => {
   const pedidoId = validarIdPedido(request.params.id);
@@ -199,6 +249,10 @@ export const cambiarEstadoPedido: RequestHandler = async (request, response) => 
 
 /**
  * Valida la paginación y el filtro, y devuelve los pedidos visibles para la sesión.
+ *
+ * @param request Solicitud con filtros de consulta y usuario autenticado.
+ * @param response Respuesta HTTP donde se envía la página de pedidos o el error.
+ * @returns Promesa que se resuelve cuando finaliza la respuesta.
  */
 export const listarPedidos: RequestHandler = async (request, response) => {
   const filtros = validarFiltrosPedidos(request.query);

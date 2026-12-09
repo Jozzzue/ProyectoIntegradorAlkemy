@@ -2,9 +2,43 @@ openapi: 3.1.0
 info:
   title: API Feria Andina
   version: 1.0.0
-  description: Contrato de autenticación, productos, pedidos, estados y ventas para el cliente web.
+  description: >-
+    Contrato de autenticación, productos, pedidos, estados y ventas para el cliente web.
+    Las solicitudes preflight OPTIONS para las rutas documentadas responden 204.
 paths:
+  /health:
+    get:
+      tags:
+        - Salud
+      summary: Comprobar la salud de la API
+      operationId: comprobarSalud
+      responses:
+        '200':
+          description: La API está disponible.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    const: ok
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
   /login:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Autenticación
@@ -31,6 +65,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /productos:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Productos
@@ -99,6 +138,20 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /productos/{id}:
+    options:
+      summary: Responder la solicitud preflight CORS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del producto.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     patch:
       tags:
         - Productos
@@ -175,6 +228,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /pedidos:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     post:
       tags:
         - Pedidos
@@ -250,6 +308,20 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /pedidos/{id}/estado:
+    options:
+      summary: Responder la solicitud preflight CORS
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del pedido.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     patch:
       tags:
         - Pedidos
@@ -295,6 +367,11 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorInterno'
   /ventas:
+    options:
+      summary: Responder la solicitud preflight CORS
+      responses:
+        '204':
+          $ref: '#/components/responses/PreflightCors'
     get:
       tags:
         - Ventas
@@ -339,8 +416,11 @@ components:
       properties:
         email:
           type: string
+          minLength: 1
         password:
           type: string
+          minLength: 1
+          maxLength: 200
     LoginResponse:
       type: object
       additionalProperties: false
@@ -361,6 +441,8 @@ components:
           type:
             - integer
             - 'null'
+          minimum: 1
+          maximum: 2147483647
           description: Identificador de la cooperativa o null cuando no aplica.
     CrearProducto:
       type: object
@@ -488,12 +570,18 @@ components:
       properties:
         id:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         cooperativaId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         estado:
           $ref: '#/components/schemas/EstadoPedido'
         total:
           type: number
+          minimum: 0
+          maximum: 9999999999.99
         creadoEn:
           type: string
           format: date-time
@@ -517,12 +605,18 @@ components:
       properties:
         productoId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         nombre:
-          type: string
+          $ref: '#/components/schemas/NombreProducto'
         cantidad:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         precioUnitario:
           type: number
+          exclusiveMinimum: 0
+          maximum: 99999999.99
           description: Precio del producto al momento de crear el pedido.
     EstadoPedidoHistorico:
       type: object
@@ -587,12 +681,16 @@ components:
           description: Mes en formato YYYY-MM.
         productoId:
           type: integer
+          minimum: 1
+          maximum: 2147483647
         nombre:
-          type: string
+          $ref: '#/components/schemas/NombreProducto'
         unidades:
           type: integer
+          minimum: 1
         importe:
           type: number
+          exclusiveMinimum: 0
     NombreProducto:
       type: string
       minLength: 1
@@ -617,6 +715,8 @@ components:
         error:
           type: string
   responses:
+    PreflightCors:
+      description: Solicitud preflight CORS aceptada, sin cuerpo de respuesta.
     CredencialesInvalidas:
       description: Credenciales inválidas, sin indicar cuál dato falló.
       content:

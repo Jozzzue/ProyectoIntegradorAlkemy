@@ -18,6 +18,9 @@ interface FilaVentaMensualProducto {
 
 /**
  * Agrupa los pedidos entregados de una cooperativa por mes local y producto.
+ *
+ * @param cooperativaId Identificador de la cooperativa consultada.
+ * @returns Unidades e importe por producto y mes, calculados con el precio histórico.
  */
 export async function listarVentas(cooperativaId: number): Promise<VentaMensualProducto[]> {
   const resultado = await pool.query<FilaVentaMensualProducto>(

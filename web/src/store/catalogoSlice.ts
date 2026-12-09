@@ -47,11 +47,23 @@ interface DatosEdicionProducto {
   cambios: CambiosProducto;
 }
 
+/**
+ * Convierte un error del catálogo en un mensaje apto para la interfaz.
+ *
+ * @param error Error producido por la solicitud.
+ * @returns Mensaje que puede mostrarse al usuario.
+ */
 const mensajeDeError = (error: unknown): string =>
   error instanceof Error
     ? error.message
     : "Ocurrió un error inesperado. Inténtalo nuevamente.";
 
+/**
+ * Solicita una página del catálogo de una cooperativa.
+ *
+ * @param parametros Identificador de cooperativa y número de página.
+ * @returns Página de productos o rechazo con un mensaje de error.
+ */
 export const listarProductos = createAsyncThunk<
   ListaProductos,
   ParametrosListado,
@@ -68,6 +80,12 @@ export const listarProductos = createAsyncThunk<
   }
 });
 
+/**
+ * Crea un producto para la cooperativa autenticada.
+ *
+ * @param producto Nombre, precio y stock inicial del producto.
+ * @returns Producto creado o rechazo con un mensaje de error.
+ */
 export const crearProducto = createAsyncThunk<
   Producto,
   DatosProductoNuevo,
@@ -83,6 +101,12 @@ export const crearProducto = createAsyncThunk<
   }
 });
 
+/**
+ * Envía cambios parciales para actualizar un producto existente.
+ *
+ * @param datos Identificador del producto y campos que se modificarán.
+ * @returns Producto actualizado o rechazo con un mensaje de error.
+ */
 export const editarProducto = createAsyncThunk<
   Producto,
   DatosEdicionProducto,
@@ -98,6 +122,12 @@ export const editarProducto = createAsyncThunk<
   }
 });
 
+/**
+ * Solicita la baja lógica de un producto.
+ *
+ * @param id Identificador del producto que se dará de baja.
+ * @returns Identificador eliminado o rechazo con un mensaje de error.
+ */
 export const eliminarProducto = createAsyncThunk<
   number,
   number,
@@ -126,16 +156,36 @@ const catalogoSlice = createSlice({
   name: "catalogo",
   initialState: estadoInicial,
   reducers: {
+    /**
+     * Cambia la cooperativa seleccionada y reinicia el catálogo paginado.
+     *
+     * @param estado Estado actual del catálogo.
+     * @param accion Acción con el identificador de cooperativa seleccionado.
+     * @returns Nada; restablece la página y limpia productos y errores.
+     */
     seleccionarCooperativa: (estado, accion: PayloadAction<number>) => {
       estado.cooperativaSeleccionadaId = accion.payload;
       estado.pagina = 1;
       estado.productos = [];
       estado.error = null;
     },
+    /**
+     * Actualiza la página seleccionada y evita valores menores que uno.
+     *
+     * @param estado Estado actual del catálogo.
+     * @param accion Acción con el número de página solicitado.
+     * @returns Nada; actualiza la página del catálogo.
+     */
     cambiarPagina: (estado, accion: PayloadAction<number>) => {
       estado.pagina = Math.max(1, accion.payload);
     },
   },
+  /**
+   * Registra los estados de carga y resultado de las operaciones del catálogo.
+   *
+   * @param constructor Constructor de reducers para los thunks del catálogo.
+   * @returns Nada; agrega los reducers de cada operación asíncrona.
+   */
   extraReducers: (constructor) => {
     constructor
       .addCase(listarProductos.pending, (estado, accion) => {

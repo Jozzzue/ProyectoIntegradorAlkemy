@@ -49,11 +49,23 @@ export interface EstadoPedidos {
   solicitudListadoId: string | null;
 }
 
+/**
+ * Convierte un error de pedidos en un mensaje apto para la interfaz.
+ *
+ * @param error Error producido por la solicitud.
+ * @returns Mensaje que puede mostrarse al usuario.
+ */
 const mensajeDeError = (error: unknown): string =>
   error instanceof Error
     ? error.message
     : "Ocurrió un error inesperado. Inténtalo nuevamente.";
 
+/**
+ * Solicita una página de pedidos con el filtro de estado seleccionado.
+ *
+ * @param parametros Número de página y estado por filtrar.
+ * @returns Página de pedidos o rechazo con un mensaje de error.
+ */
 export const listarPedidos = createAsyncThunk<
   ListaPedidos,
   ParametrosListado,
@@ -71,6 +83,12 @@ export const listarPedidos = createAsyncThunk<
   }
 });
 
+/**
+ * Solicita a la API la siguiente transición permitida de un pedido.
+ *
+ * @param datos Identificador del pedido y estado de destino.
+ * @returns Pedido actualizado o rechazo con un mensaje de error.
+ */
 export const cambiarEstadoPedido = createAsyncThunk<
   Pedido,
   CambioEstado,
@@ -101,18 +119,38 @@ const pedidosSlice = createSlice({
   name: "pedidos",
   initialState: estadoInicial,
   reducers: {
+    /**
+     * Cambia el filtro de estado y reinicia el listado desde la primera página.
+     *
+     * @param estado Estado actual del listado.
+     * @param accion Acción con el nuevo filtro de estado.
+     * @returns Nada; limpia pedidos y error para la nueva consulta.
+     */
     cambiarFiltroEstado: (estado, accion: PayloadAction<FiltroEstadoPedido>) => {
       estado.estado = accion.payload;
       estado.pagina = 1;
       estado.pedidos = [];
       estado.error = null;
     },
+    /**
+     * Cambia la página y descarta los pedidos de la página anterior.
+     *
+     * @param estado Estado actual del listado.
+     * @param accion Acción con el número de página solicitado.
+     * @returns Nada; actualiza la página y limpia pedidos y error.
+     */
     cambiarPaginaPedidos: (estado, accion: PayloadAction<number>) => {
       estado.pagina = Math.max(1, accion.payload);
       estado.pedidos = [];
       estado.error = null;
     },
   },
+  /**
+   * Reinicia los datos ante cambios de sesión y procesa resultados de los thunks.
+   *
+   * @param constructor Constructor de reducers para sesión y operaciones de pedidos.
+   * @returns Nada; registra los reducers correspondientes a cada acción.
+   */
   extraReducers: (constructor) => {
     constructor
       .addCase(guardarSesion, () => estadoInicial)
